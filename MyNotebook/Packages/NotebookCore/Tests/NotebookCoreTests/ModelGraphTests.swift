@@ -36,7 +36,8 @@ struct ModelGraphTests {
         msg.session = session
         ctx.insert(msg)
 
-        let cite = Citation(markerIndex: 1, targetKind: .chunk, targetID: "chunk-id")
+        // Citation targets a chunk by its stable app UUID (not persistentModelID).
+        let cite = Citation(markerIndex: 1, targetKind: .chunk, targetID: chunk.id.uuidString)
         cite.message = msg
         ctx.insert(cite)
 
@@ -49,6 +50,50 @@ struct ModelGraphTests {
         #expect(fetched.sources[0].chunks.count == 1)
         #expect(fetched.sources[0].chunks[0].embedderDims == 3)
         #expect(fetched.sessions[0].messages[0].citations[0].markerIndex == 1)
+
+        // Citation resolves to its target chunk by stored UUID (click-to-source path).
+        let targetUUID = UUID(uuidString: fetched.sessions[0].messages[0].citations[0].targetID)!
+        let resolved = try ctx.fetch(FetchDescriptor<Chunk>(
+            predicate: #Predicate { $0.id == targetUUID }))
+        #expect(resolved.count == 1)
+    }
+
+    @Test func deletedTargetIsDetectableAsDangling() throws {
+        let store = try makeStore()
+        let ctx = store.context
+
+        let nb = Notebook(title: "N"); ctx.insert(nb)
+        let src = Source(kind: .text, title: "S", fullText: "abc"); src.notebook = nb; ctx.insert(src)
+        let chunk = Chunk(text: "abc", charStart: 0, charEnd: 3, orderIndex: 0)
+        chunk.source = src; ctx.insert(chunk)
+        let chunkID = chunk.id
+        try ctx.save()
+
+        // Delete the source (cascades the chunk), then resolution must return nil ⇒ dangling.
+        ctx.delete(src)
+        try ctx.save()
+
+        let resolved = try ctx.fetch(FetchDescriptor<Chunk>(
+            predicate: #Predicate { $0.id == chunkID }))
+        #expect(resolved.isEmpty)  // deterministic dangling detection → render disabled marker
+    }
+
+    @Test func deletingSourceCascadesSectionSummaries() throws {
+        let store = try makeStore()
+        let ctx = store.context
+
+        let nb = Notebook(title: "N"); ctx.insert(nb)
+        let src = Source(kind: .pdf, title: "S", fullText: "abc def"); src.notebook = nb; ctx.insert(src)
+        let sec = SectionSummary(title: "Phần 1", summary: "Tóm tắt", startChunk: 0, endChunk: 1)
+        sec.source = src
+        sec.notebook = nb
+        ctx.insert(sec)
+        try ctx.save()
+
+        #expect(try ctx.fetchCount(FetchDescriptor<SectionSummary>()) == 1)
+        ctx.delete(src)
+        try ctx.save()
+        #expect(try ctx.fetchCount(FetchDescriptor<SectionSummary>()) == 0)  // no orphan summaries
     }
 
     @Test func cascadeDeleteRemovesChildren() throws {
@@ -87,9 +132,9 @@ struct ModelGraphTests {
         msg.session = session
         ctx.insert(msg)
 
-        let chunkCite = Citation(markerIndex: 1, targetKind: .chunk, targetID: "c1")
+        let chunkCite = Citation(markerIndex: 1, targetKind: .chunk, targetID: UUID().uuidString)
         chunkCite.message = msg
-        let sectionCite = Citation(markerIndex: 2, targetKind: .section, targetID: "s1")
+        let sectionCite = Citation(markerIndex: 2, targetKind: .section, targetID: UUID().uuidString)
         sectionCite.message = msg
         ctx.insert(chunkCite)
         ctx.insert(sectionCite)
