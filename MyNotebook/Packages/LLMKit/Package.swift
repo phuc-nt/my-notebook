@@ -19,6 +19,7 @@ let package = Package(
     dependencies: [
         .package(path: "../NotebookCore"),
         .package(url: "https://github.com/ml-explore/mlx-swift-lm", .upToNextMajor(from: "3.31.3")),
+        .package(url: "https://github.com/ml-explore/mlx-swift", from: "0.31.0"),
         .package(url: "https://github.com/huggingface/swift-huggingface", from: "0.9.0"),
         .package(url: "https://github.com/huggingface/swift-transformers", from: "1.3.0"),
     ],
@@ -27,6 +28,7 @@ let package = Package(
             name: "LLMKit",
             dependencies: [
                 "NotebookCore",
+                .product(name: "MLX", package: "mlx-swift"),
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
                 .product(name: "MLXEmbedders", package: "mlx-swift-lm"),

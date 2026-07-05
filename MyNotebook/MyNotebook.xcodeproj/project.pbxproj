@@ -14,6 +14,7 @@
 		383A1BACEDA39B6DB41F184D /* NotebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 57AFDF87F45162586F1DAD86 /* NotebookCore */; };
 		3FEE7692498EE8B43929BA38 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C30A1F0C6A283FC148A4D48 /* AppRootView.swift */; };
 		5B436CD4957F12C2CA87D2C9 /* MyNotebookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8117FD4ED970657F3B262 /* MyNotebookApp.swift */; };
+		641BCE31284BB6665F3A4F97 /* EmbeddingSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */; };
 		652C07812571FF99460BFF9B /* IngestKit in Frameworks */ = {isa = PBXBuildFile; productRef = 048FF2B707F35D892CDEA378 /* IngestKit */; };
 		8078EA7B85C2DDDA20268943 /* ArtifactKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9F66821521F1275B831AA6A4 /* ArtifactKit */; };
 		8380CECF9B2A747E0EAFFA5F /* MyNotebookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8117FD4ED970657F3B262 /* MyNotebookApp.swift */; };
@@ -46,6 +47,7 @@
 		8C4FD981E401BD564225C549 /* ArtifactKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ArtifactKit; path = Packages/ArtifactKit; sourceTree = SOURCE_ROOT; };
 		B5F05C0431E98E705F932261 /* MyNotebook-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MyNotebook-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		BCA7DE3B04D1A4C835B6AA08 /* IngestKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IngestKit; path = Packages/IngestKit; sourceTree = SOURCE_ROOT; };
+		CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingSmokeTests.swift; sourceTree = "<group>"; };
 		CDE0318BDFAD4132B79C6F33 /* NotebookCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NotebookCore; path = Packages/NotebookCore; sourceTree = SOURCE_ROOT; };
 		DFE0DFF24A0685513C6197F8 /* MyNotebook-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "MyNotebook-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -90,6 +92,7 @@
 		37D3227D9A109E085479F698 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */,
 				89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */,
 			);
 			path = Tests;
@@ -287,6 +290,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				641BCE31284BB6665F3A4F97 /* EmbeddingSmokeTests.swift in Sources */,
 				BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
