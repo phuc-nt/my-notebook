@@ -35,6 +35,7 @@ targets:
     platform: macOS
     sources:
       - path: App/Sources
+      - path: App/Chat
       - path: App/Resources
     dependencies:
       - package: NotebookCore
@@ -54,6 +55,7 @@ targets:
     platform: iOS
     sources:
       - path: App/Sources
+      - path: App/Chat
       - path: App/Resources
     dependencies:
       - package: NotebookCore
@@ -77,6 +79,8 @@ targets:
       - target: MyNotebook-macOS
       - package: NotebookCore
       - package: LLMKit
+      - package: RetrievalKit
+      - package: IngestKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.lighton.mynotebook.tests
