@@ -11,6 +11,8 @@
 		1313B1FDDB1FD118F7C71509 /* IngestKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0E853A2653AD61BABFBB9B80 /* IngestKit */; };
 		138246A3C6474FD45F6BB910 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C30A1F0C6A283FC148A4D48 /* AppRootView.swift */; };
 		1C285A0962BF40777C0438BB /* NotebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = D70DEF86AF7C3E988DF37A4E /* NotebookCore */; };
+		1F2CF0E099188150F15CD803 /* ChatPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4991D177DA4FF94B391DD31B /* ChatPipeline.swift */; };
+		1F4087C0F3C207B46F4B67AB /* ChatPipelineE2ETests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0A6A106A1812442A7CC308 /* ChatPipelineE2ETests.swift */; };
 		25C6C61AB12DC4476F9CFA27 /* RetrievalKit in Frameworks */ = {isa = PBXBuildFile; productRef = 761F65D097F74D9A29E9042D /* RetrievalKit */; };
 		383A1BACEDA39B6DB41F184D /* NotebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 57AFDF87F45162586F1DAD86 /* NotebookCore */; };
 		3FEE7692498EE8B43929BA38 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C30A1F0C6A283FC148A4D48 /* AppRootView.swift */; };
@@ -21,14 +23,17 @@
 		6DA8E0C5F0E832FB585A6544 /* CitationParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6BA9022B37A9FAE7CD2A528 /* CitationParser.swift */; };
 		8078EA7B85C2DDDA20268943 /* ArtifactKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9F66821521F1275B831AA6A4 /* ArtifactKit */; };
 		8380CECF9B2A747E0EAFFA5F /* MyNotebookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8117FD4ED970657F3B262 /* MyNotebookApp.swift */; };
+		8D9C80102CEBD51794A61D18 /* RetrievalAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D89EF30D834DF083A394BA /* RetrievalAdapters.swift */; };
 		9128B74F4F8663C4293F87A8 /* CitationParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6BA9022B37A9FAE7CD2A528 /* CitationParser.swift */; };
 		93E8FD776C932DAC90827ECB /* ArtifactKit in Frameworks */ = {isa = PBXBuildFile; productRef = 88BCACE4983E4F5CCE5FC98D /* ArtifactKit */; };
 		95ABEE78585C06322239BEF6 /* LLMKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9E083E4B6FF709BD193FFE0C /* LLMKit */; };
 		9B8CD2CAD046558E8C0A4A21 /* IngestKit in Frameworks */ = {isa = PBXBuildFile; productRef = 625A8ADB90615D1D78A21F4C /* IngestKit */; };
 		A5C607A3CEB23BA7AA595F3B /* NotebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 59C4A6A39B4B6DF94F0F2337 /* NotebookCore */; };
+		A6893622E1101C689A32927C /* RetrievalAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D89EF30D834DF083A394BA /* RetrievalAdapters.swift */; };
 		BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */; };
 		BCA10533EDB0A45C1220312F /* AnswerPromptBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = E871A80EDA350D6EAFE01952 /* AnswerPromptBuilder.swift */; };
 		C0FDF41CADE442EEAB63682D /* RetrievalKit in Frameworks */ = {isa = PBXBuildFile; productRef = D2E7790B935769D8A8ADB796 /* RetrievalKit */; };
+		E2D61D8572C1193F0EDAE5DA /* ChatPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4991D177DA4FF94B391DD31B /* ChatPipeline.swift */; };
 		E37555875499FB43F3A9FBEE /* RetrievalKit in Frameworks */ = {isa = PBXBuildFile; productRef = F71D1A4D286E753BBF2CB555 /* RetrievalKit */; };
 		F65895020500B16A2B260C24 /* CitationAndPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018DAD24C5773623C713AD38 /* CitationAndPromptTests.swift */; };
 		F9B0F2BE34FFF4643C34B935 /* LLMKit in Frameworks */ = {isa = PBXBuildFile; productRef = A787E76390586DCA24ABE537 /* LLMKit */; };
@@ -47,6 +52,7 @@
 /* Begin PBXFileReference section */
 		018DAD24C5773623C713AD38 /* CitationAndPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CitationAndPromptTests.swift; sourceTree = "<group>"; };
 		218194FCE0426D3606158AB8 /* LLMKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LLMKit; path = Packages/LLMKit; sourceTree = SOURCE_ROOT; };
+		4991D177DA4FF94B391DD31B /* ChatPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatPipeline.swift; sourceTree = "<group>"; };
 		4D354409579E8B1B95C1FD7B /* MyNotebookTests-macOS.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "MyNotebookTests-macOS.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5ADA269DF46CAA399C1F6A91 /* RetrievalKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = RetrievalKit; path = Packages/RetrievalKit; sourceTree = SOURCE_ROOT; };
 		5AF8117FD4ED970657F3B262 /* MyNotebookApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyNotebookApp.swift; sourceTree = "<group>"; };
@@ -58,8 +64,10 @@
 		CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingSmokeTests.swift; sourceTree = "<group>"; };
 		CDE0318BDFAD4132B79C6F33 /* NotebookCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NotebookCore; path = Packages/NotebookCore; sourceTree = SOURCE_ROOT; };
 		D6BA9022B37A9FAE7CD2A528 /* CitationParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CitationParser.swift; sourceTree = "<group>"; };
+		DE0A6A106A1812442A7CC308 /* ChatPipelineE2ETests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatPipelineE2ETests.swift; sourceTree = "<group>"; };
 		DFE0DFF24A0685513C6197F8 /* MyNotebook-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "MyNotebook-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E871A80EDA350D6EAFE01952 /* AnswerPromptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerPromptBuilder.swift; sourceTree = "<group>"; };
+		F5D89EF30D834DF083A394BA /* RetrievalAdapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetrievalAdapters.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +112,7 @@
 		37D3227D9A109E085479F698 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				DE0A6A106A1812442A7CC308 /* ChatPipelineE2ETests.swift */,
 				018DAD24C5773623C713AD38 /* CitationAndPromptTests.swift */,
 				CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */,
 				89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */,
@@ -164,7 +173,9 @@
 			isa = PBXGroup;
 			children = (
 				E871A80EDA350D6EAFE01952 /* AnswerPromptBuilder.swift */,
+				4991D177DA4FF94B391DD31B /* ChatPipeline.swift */,
 				D6BA9022B37A9FAE7CD2A528 /* CitationParser.swift */,
+				F5D89EF30D834DF083A394BA /* RetrievalAdapters.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -308,8 +319,10 @@
 			files = (
 				6A67334808C07A6846785DA6 /* AnswerPromptBuilder.swift in Sources */,
 				3FEE7692498EE8B43929BA38 /* AppRootView.swift in Sources */,
+				1F2CF0E099188150F15CD803 /* ChatPipeline.swift in Sources */,
 				6DA8E0C5F0E832FB585A6544 /* CitationParser.swift in Sources */,
 				8380CECF9B2A747E0EAFFA5F /* MyNotebookApp.swift in Sources */,
+				A6893622E1101C689A32927C /* RetrievalAdapters.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -317,6 +330,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1F4087C0F3C207B46F4B67AB /* ChatPipelineE2ETests.swift in Sources */,
 				F65895020500B16A2B260C24 /* CitationAndPromptTests.swift in Sources */,
 				641BCE31284BB6665F3A4F97 /* EmbeddingSmokeTests.swift in Sources */,
 				BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */,
@@ -329,8 +343,10 @@
 			files = (
 				BCA10533EDB0A45C1220312F /* AnswerPromptBuilder.swift in Sources */,
 				138246A3C6474FD45F6BB910 /* AppRootView.swift in Sources */,
+				E2D61D8572C1193F0EDAE5DA /* ChatPipeline.swift in Sources */,
 				9128B74F4F8663C4293F87A8 /* CitationParser.swift in Sources */,
 				5B436CD4957F12C2CA87D2C9 /* MyNotebookApp.swift in Sources */,
+				8D9C80102CEBD51794A61D18 /* RetrievalAdapters.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
