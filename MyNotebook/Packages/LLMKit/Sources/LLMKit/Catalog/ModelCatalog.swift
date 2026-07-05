@@ -85,8 +85,11 @@ public enum ModelCatalog {
     /// tier supports; falls back to the smallest.
     public static func defaultLLM(forRAMGB ramGB: Int) -> ModelEntry {
         let affordable = llms.filter { $0.minRAMGB <= ramGB }
+        // Largest model the RAM supports; else the smallest catalog entry; else the smoke model
+        // (only reachable if `llms` were ever emptied — no force-unwrap trap for future edits).
         return affordable.max(by: { $0.minRAMGB < $1.minRAMGB })
-            ?? llms.min(by: { $0.minRAMGB < $1.minRAMGB })!
+            ?? llms.min(by: { $0.minRAMGB < $1.minRAMGB })
+            ?? smokeTestLLM
     }
 
     /// The single MVP embedder.

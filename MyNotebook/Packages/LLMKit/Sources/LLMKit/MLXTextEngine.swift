@@ -9,18 +9,19 @@ import Tokenizers  // required: #huggingFaceLoadModelContainer macro expands to 
 /// streams responses, counts tokens via the model tokenizer. MLX Metal shaders only build under
 /// xcodebuild, so this runs from the app target — not `swift build`.
 ///
-/// Actor-isolated: `ChatSession` and `ModelContainer` are not freely Sendable, so all use stays
-/// inside the actor. `stream` bridges to an `AsyncThrowingStream` via an internal Task.
+/// Actor-isolated: `ModelContainer` is not freely Sendable, so it stays inside the actor. Each
+/// `stream` call creates a FRESH `ChatSession` (statelessness): a `ChatSession` accumulates a KV
+/// cache across turns, so sharing one across unrelated one-shot callers (ingest, retrieval,
+/// artifacts) would leak context between them and monotonically fill the window. One-shot is the
+/// correct default here; a dedicated multi-turn chat path (Phase 6) manages its own session.
 public actor MLXTextEngine: TextEngine {
     private let container: ModelContainer
-    private let session: ChatSession
     public nonisolated let contextWindow: Int
 
     /// Load a model by its `LLMRegistry` configuration via the default HF downloader.
     public init(configuration: ModelConfiguration, contextWindow: Int = 8192) async throws {
         let container = try await #huggingFaceLoadModelContainer(configuration: configuration)
         self.container = container
-        self.session = ChatSession(container)
         self.contextWindow = contextWindow
     }
 
@@ -38,8 +39,10 @@ public actor MLXTextEngine: TextEngine {
             text = prompt.user
         }
         return AsyncThrowingStream { continuation in
-            let task = Task { [weak self] in
-                guard let self else { continuation.finish(); return }
+            // Retain the actor for the generation's duration: a stream that outlives its only
+            // owner should still finish, not silently drop when the engine is deallocated. The
+            // loaded model is app-lifetime; a strong capture here avoids a silent-empty result.
+            let task = Task {
                 do {
                     try await self.run(text: text, into: continuation)
                     continuation.finish()
@@ -47,13 +50,17 @@ public actor MLXTextEngine: TextEngine {
                     continuation.finish(throwing: TextEngineError.generationFailed(reason: "\(error)"))
                 }
             }
+            // Cooperative cancellation: draining stops → onTermination → task.cancel() → the
+            // `for try await` below observes cancellation between chunks and stops generation.
             continuation.onTermination = { _ in task.cancel() }
         }
     }
 
-    /// Actor-isolated generation loop — keeps the non-Sendable `session` inside the actor.
+    /// Actor-isolated generation loop. Fresh session per call = stateless one-shot generation.
     private func run(text: String, into continuation: AsyncThrowingStream<String, Error>.Continuation) async throws {
+        let session = ChatSession(container)
         for try await chunk in session.streamResponse(to: text) {
+            try Task.checkCancellation()
             continuation.yield(chunk)
         }
     }

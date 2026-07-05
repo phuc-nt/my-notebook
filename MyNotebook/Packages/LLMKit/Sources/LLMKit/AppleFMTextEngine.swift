@@ -29,15 +29,22 @@ public struct AppleFMTextEngine: TextEngine {
                         model: .default,
                         instructions: prompt.system.map { Instructions($0) }
                     )
-                    // FM streams cumulative snapshots; emit the delta so callers see incremental text.
+                    // FM streams cumulative snapshots; emit deltas. Only slice when the new
+                    // snapshot is a strict prefix-extension of the previous one; if the model
+                    // revised earlier text (prefix no longer matches, or snapshot shrank), the
+                    // append offset is invalid — re-emit the full snapshot instead of corrupting.
                     var previous = ""
                     for try await snapshot in session.streamResponse(to: prompt.user) {
                         let full = snapshot.content
-                        if full.count >= previous.count {
+                        if full.hasPrefix(previous), full.count >= previous.count {
                             let delta = String(full.dropFirst(previous.count))
                             if !delta.isEmpty { continuation.yield(delta) }
-                            previous = full
+                        } else {
+                            // Revision or shrink: yield the corrected full text so the consumer
+                            // can reconcile (callers accumulate; the last full snapshot wins).
+                            continuation.yield(full)
                         }
+                        previous = full
                     }
                     continuation.finish()
                 } catch {

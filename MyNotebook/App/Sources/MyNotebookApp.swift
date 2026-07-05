@@ -6,23 +6,36 @@ import NotebookCore
 /// SwiftData store (CloudKit off) into the environment.
 @main
 struct MyNotebookApp: App {
-    private let store: NotebookStore
+    private let store: NotebookStore?
+    private let startupError: String?
 
     init() {
-        // If the store fails to open even after recovery, fall back to an in-memory store so the
-        // app still launches; the error is surfaced by the UI layer.
+        // On-disk store has its own backup-then-retry recovery. If even that fails, try an
+        // in-memory store so the app is usable this session. If BOTH fail (e.g. a schema/
+        // migration bug that also breaks in-memory), render an error scene rather than trapping.
         if let s = try? NotebookStore() {
-            self.store = s
+            store = s; startupError = nil
+        } else if let mem = try? NotebookStore(inMemory: true) {
+            store = mem
+            startupError = "Không mở được kho dữ liệu trên đĩa; đang dùng bộ nhớ tạm cho phiên này."
         } else {
-            // Last-resort in-memory store (should be unreachable given recovery path).
-            self.store = try! NotebookStore(inMemory: true)
+            store = nil
+            startupError = "Không khởi tạo được kho dữ liệu. Vui lòng khởi động lại hoặc cài lại ứng dụng."
         }
     }
 
     var body: some Scene {
         WindowGroup {
-            AppRootView()
-                .modelContainer(store.container)
+            if let store {
+                AppRootView(startupWarning: startupError)
+                    .modelContainer(store.container)
+            } else {
+                ContentUnavailableView(
+                    "Lỗi khởi tạo",
+                    systemImage: "exclamationmark.triangle",
+                    description: Text(startupError ?? "Lỗi không xác định.")
+                )
+            }
         }
     }
 }

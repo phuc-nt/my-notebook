@@ -9,6 +9,8 @@ struct AppRootView: View {
     @Query(sort: \Notebook.updatedAt, order: .reverse) private var notebooks: [Notebook]
     @State private var selection: Notebook?
 
+    var startupWarning: String? = nil
+
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
@@ -62,7 +64,13 @@ struct AppRootView: View {
     }
 
     private func deleteNotebooks(_ offsets: IndexSet) {
-        for i in offsets { context.delete(notebooks[i]) }
+        let deleted = offsets.map { notebooks[$0] }
+        // Clear selection first if it points at a soon-to-be-deleted notebook, so the detail
+        // pane never renders a deleted SwiftData object (stale reads / crash on property access).
+        if let selection, deleted.contains(where: { $0.id == selection.id }) {
+            self.selection = nil
+        }
+        for nb in deleted { context.delete(nb) }
         try? context.save()
     }
 }
