@@ -12,6 +12,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "IngestKit", dependencies: ["NotebookCore"]),
-        .testTarget(name: "IngestKitTests", dependencies: ["IngestKit"]),
+        .testTarget(
+            name: "IngestKitTests",
+            dependencies: ["IngestKit"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )
