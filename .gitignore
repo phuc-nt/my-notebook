@@ -1,0 +1,10 @@
+.DS_Store
+*.xcuserstate
+xcuserdata/
+.build/
+DerivedData/
+*.moved-aside
+Models/
+spikes/**/Models/
+*.safetensors
+.swiftpm/xcode/package.xcworkspace/xcuserdata/
