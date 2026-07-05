@@ -22,4 +22,25 @@ public enum RankFusion {
             .prefix(limit)
             .map { $0.key }
     }
+
+    /// String-id variant (chunk ids). Tiebreak is by first-appearance order across rankings so
+    /// results are deterministic without imposing an arbitrary lexical order on opaque ids.
+    public static func rrfIDs(_ rankings: [[String]], k: Int = 60, limit: Int = 10) -> [String] {
+        var score: [String: Double] = [:]
+        var firstSeen: [String: Int] = [:]
+        var order = 0
+        for ranking in rankings {
+            for (rank, id) in ranking.enumerated() {
+                score[id, default: 0] += 1.0 / Double(k + rank + 1)
+                if firstSeen[id] == nil { firstSeen[id] = order; order += 1 }
+            }
+        }
+        return score
+            .sorted { lhs, rhs in
+                if lhs.value == rhs.value { return (firstSeen[lhs.key] ?? 0) < (firstSeen[rhs.key] ?? 0) }
+                return lhs.value > rhs.value
+            }
+            .prefix(limit)
+            .map { $0.key }
+    }
 }
