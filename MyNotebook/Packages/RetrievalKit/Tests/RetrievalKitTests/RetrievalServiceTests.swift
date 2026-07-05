@@ -95,6 +95,21 @@ struct RetrievalServiceTests {
         #expect(r.targets.first?.number == 1)  // BM25 still ranks; degraded but works
     }
 
+    @Test func partialRerankPreservesPoolSize() async {
+        let idx = index([
+            ("c1", "alpha", [1, 0, 0]),
+            ("c2", "alpha", [1, 0, 0]),
+            ("c3", "alpha", [1, 0, 0]),
+        ])
+        var llm = FakeLLM()
+        llm.rerankJSON = "[2]"   // model returns only one index — pool must not shrink
+        let svc = RetrievalService(llm: llm, embedder: FakeEmbedder(), index: idx,
+                                   resolver: FakeResolver(chunks: ["c1": "a", "c2": "b", "c3": "c"]),
+                                   maxChunks: 3, useReranker: true)
+        let r = await svc.retrieve(question: "alpha")
+        #expect(r.targets.count == 3)  // c3 (index 2) first, then the rest appended — not truncated
+    }
+
     @Test func rerankReordersWhenProvided() async {
         let idx = index([
             ("c1", "alpha", [1, 0, 0]),

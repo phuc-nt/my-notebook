@@ -36,6 +36,26 @@ final class ChatPipelineE2ETests: XCTestCase {
     }
 
     @MainActor
+    func testResolverDoesNotLeakOtherNotebooksChunks() throws {
+        let store = try NotebookStore(inMemory: true)
+        let ctx = store.context
+        // Two notebooks, each with a chunk.
+        let nbA = Notebook(title: "A"); ctx.insert(nbA)
+        let srcA = Source(kind: .text, title: "sA", fullText: "bí mật A"); srcA.notebook = nbA; ctx.insert(srcA)
+        let cA = Chunk(text: "bí mật A", charStart: 0, charEnd: 8, orderIndex: 0); cA.source = srcA; ctx.insert(cA)
+        let nbB = Notebook(title: "B"); ctx.insert(nbB)
+        let srcB = Source(kind: .text, title: "sB", fullText: "bí mật B"); srcB.notebook = nbB; ctx.insert(srcB)
+        let cB = Chunk(text: "bí mật B", charStart: 0, charEnd: 8, orderIndex: 0); cB.source = srcB; ctx.insert(cB)
+        try ctx.save()
+
+        // Resolver scoped to notebook A must NOT resolve notebook B's chunk id.
+        let resolver = SwiftDataTargetResolver(context: ctx, notebookID: nbA.id)
+        XCTAssertNotNil(resolver.target(forChunkID: cA.id.uuidString, number: 1))
+        XCTAssertNil(resolver.target(forChunkID: cB.id.uuidString, number: 1),
+                     "resolver leaked another notebook's chunk")
+    }
+
+    @MainActor
     func testEmptyNotebookReplyWithoutModel() async throws {
         let store = try NotebookStore(inMemory: true)
         // Empty pipeline path doesn't need a model — hasSources:false short-circuits.

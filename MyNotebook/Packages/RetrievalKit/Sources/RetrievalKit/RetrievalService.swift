@@ -96,7 +96,13 @@ public struct RetrievalService: Sendable {
             if candidates.count == candidateIDs.count,
                let rawStr = (try? await llm.rerank(question: searchText, candidates: candidates)) ?? nil {
                 let order = RerankParser.parse(rawStr, count: candidateIDs.count)
-                if !order.isEmpty { candidateIDs = order.map { candidateIDs[$0] } }
+                if !order.isEmpty {
+                    // Reorder by the ranked indices, then append any indices the model omitted
+                    // (partial permutation) so the candidate pool isn't silently shrunk below cap.
+                    let ranked = Set(order)
+                    let tail = (0..<candidateIDs.count).filter { !ranked.contains($0) }
+                    candidateIDs = (order + tail).map { candidateIDs[$0] }
+                }
             }
         }
 

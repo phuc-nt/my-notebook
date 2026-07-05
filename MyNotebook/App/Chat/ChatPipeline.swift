@@ -65,27 +65,32 @@ public struct ChatPipeline: Sendable {
         }
 
         onProgress(.reading)
-        let prompt = promptBuilder.build(question: question, result: result)
+        // Per-turn unguessable nonce for the source-content fence (prevents poisoned source text
+        // from forging the delimiter).
+        let nonce = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(12)
+        let prompt = promptBuilder.build(question: question, result: result, nonce: String(nonce))
 
         onProgress(.writing)
         var answer = ""
         for try await chunk in engine.stream(prompt) {
+            try Task.checkCancellation()   // deterministic cancellation independent of engine
             answer += chunk
             onChunk(chunk)
         }
 
-        // Parse + resolve citations against the offered targets.
+        // Parse + resolve citations against the offered targets. `citations` here is the unique
+        // "sources used" summary (deduped by marker number); the renderer uses CitationParser
+        // .markers(in:) separately to make each per-occurrence marker span tappable.
         let parsed = CitationParser.parse(answer, targets: result.targets)
-        let citations = parsed.citations.map { c -> (Int, CitationTargetKind, String) in
+        var seen = Set<Int>()
+        var citations: [(number: Int, targetKind: CitationTargetKind, targetID: String)] = []
+        for c in parsed.citations where !seen.contains(c.number) {
+            seen.insert(c.number)
             switch c.target {
-            case .chunk(let id, _, _, _, _): return (c.number, .chunk, id)
-            case .section(let id, _, _, _, _): return (c.number, .section, id)
+            case .chunk(let id, _, _, _, _): citations.append((c.number, .chunk, id))
+            case .section(let id, _, _, _, _): citations.append((c.number, .section, id))
             }
         }
-        return ChatTurnResult(
-            answer: answer,
-            citations: citations.map { (number: $0.0, targetKind: $0.1, targetID: $0.2) },
-            invalidMarkers: parsed.invalidNumbers
-        )
+        return ChatTurnResult(answer: answer, citations: citations, invalidMarkers: parsed.invalidNumbers)
     }
 }

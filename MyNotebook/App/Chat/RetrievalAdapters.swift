@@ -70,13 +70,14 @@ public struct SwiftDataTargetResolver: TargetResolver {
     private let sections: [SectionInfo]
 
     /// Capture the notebook's chunks + section summaries into a plain snapshot. Call on MainActor.
+    /// Chunks are filtered to `notebookID` (privacy: never resolve another notebook's chunk text).
     @MainActor
     public init(context: ModelContext, notebookID: UUID) {
         let allChunks = (try? context.fetch(FetchDescriptor<Chunk>())) ?? []
         var chunkMap: [String: ChunkInfo] = [:]
         // Order-index → charStart within a source, to resolve section firstChunkCharStart.
         var startBySourceOrder: [String: Int] = [:]
-        for c in allChunks {
+        for c in allChunks where c.source?.notebook?.id == notebookID {
             chunkMap[c.id.uuidString] = ChunkInfo(text: c.enrichedText, section: c.sectionTitle, charStart: c.charStart)
             if let sid = c.source?.id.uuidString { startBySourceOrder["\(sid)#\(c.orderIndex)"] = c.charStart }
         }
