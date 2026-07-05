@@ -12,3 +12,7 @@ spikes/**/.build/
 spikes/**/Package.resolved
 MyNotebook/**/.build/
 MyNotebook/Packages/**/Package.resolved
+DerivedData/
+*.xcuserdatad/
+MyNotebook/MyNotebook.xcodeproj/xcuserdata/
+MyNotebook/MyNotebook.xcodeproj/project.xcworkspace/xcuserdata/
