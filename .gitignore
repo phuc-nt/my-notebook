@@ -10,3 +10,5 @@ spikes/**/Models/
 .swiftpm/xcode/package.xcworkspace/xcuserdata/
 spikes/**/.build/
 spikes/**/Package.resolved
+MyNotebook/**/.build/
+MyNotebook/Packages/**/Package.resolved
