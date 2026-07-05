@@ -26,6 +26,15 @@ struct HTMLTextExtractorTests {
         #expect(!doc.fullText.contains("<"))        // no tags
     }
 
+    @Test func decodesNumericEntitiesNotDeletes() throws {
+        // Decimal + hex numeric refs must become real characters, not be dropped.
+        let html = "<p>caf&#233; &#x2019;quote&#x2019; &#273;&#7889;ng</p>"  // café ’quote’ đống
+        let doc = try HTMLTextExtractor().extract(html)
+        #expect(doc.fullText.contains("café"))
+        #expect(doc.fullText.contains("\u{2019}quote\u{2019}"))
+        #expect(doc.fullText.contains("đống"))
+    }
+
     @Test func harvestsMetadata() throws {
         let html = """
         <html><head>
@@ -74,6 +83,43 @@ struct WebURLGuardTests {
 
     @Test func blocksDotLocal() {
         #expect(WebURLGuard.check("https://printer.local/x") != .allow)
+    }
+
+    // Bypasses found in code review — each must now be blocked.
+    @Test func blocksIPv4MappedIPv6Loopback() {
+        #expect(WebURLGuard.check("https://[::ffff:127.0.0.1]/") != .allow)
+        #expect(WebURLGuard.checkHost("::ffff:169.254.169.254") != .allow)
+    }
+
+    @Test func blocksDotlessDecimalIPv4() {
+        #expect(WebURLGuard.check("https://2130706433/") != .allow)   // = 127.0.0.1
+        #expect(WebURLGuard.checkHost("2130706433") != .allow)
+    }
+
+    @Test func blocksShortAndHexIPv4() {
+        #expect(WebURLGuard.checkHost("127.1") != .allow)             // 2-part shorthand
+        #expect(WebURLGuard.checkHost("0x7f.0.0.1") != .allow)        // hex octet
+        #expect(WebURLGuard.checkHost("010.0.0.1") != .allow)         // octal-ambiguous leading zero
+    }
+
+    @Test func blocksTrailingDotLoopback() {
+        #expect(WebURLGuard.check("https://127.0.0.1./") != .allow)
+        #expect(WebURLGuard.checkHost("localhost.") != .allow)
+    }
+
+    @Test func blocksUnspecifiedAndNAT64() {
+        #expect(WebURLGuard.checkHost("::") != .allow)
+        #expect(WebURLGuard.checkHost("64:ff9b::7f00:1") != .allow)   // NAT64 embedding 127.0.0.1
+    }
+
+    @Test func blocksCGNATAndMulticast() {
+        #expect(WebURLGuard.checkHost("100.64.0.1") != .allow)        // CGNAT
+        #expect(WebURLGuard.checkHost("224.0.0.1") != .allow)         // multicast
+    }
+
+    @Test func stillAllowsPublicIPv4AndHostnames() {
+        #expect(WebURLGuard.checkHost("93.184.216.34") == .allow)     // example.com public IP
+        #expect(WebURLGuard.checkHost("vnexpress.net") == .allow)
     }
 }
 

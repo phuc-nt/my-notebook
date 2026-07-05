@@ -44,13 +44,34 @@ public struct HTMLTextExtractor: Sendable {
     }
 
     static func decodeEntities(_ s: String) -> String {
-        var out = s
-        let map = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"",
-                   "&#39;": "'", "&apos;": "'", "&nbsp;": " ", "&mdash;": "—", "&ndash;": "–"]
+        // Decode numeric refs FIRST (decimal &#233; and hex &#x2019;) into real code points — do
+        // NOT delete them (that dropped Vietnamese/accented chars). Then named entities. Named
+        // last so a literal "&amp;#233;" isn't double-decoded.
+        var out = decodeNumericRefs(s)
+        let map = ["&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'",
+                   "&nbsp;": " ", "&mdash;": "—", "&ndash;": "–", "&amp;": "&"]
         for (k, v) in map { out = out.replacingOccurrences(of: k, with: v) }
-        // Numeric entities &#NNN;
-        out = out.replacingOccurrences(of: "&#(\\d+);", with: "", options: .regularExpression)
         return out
+    }
+
+    private static func decodeNumericRefs(_ s: String) -> String {
+        guard let re = try? NSRegularExpression(pattern: "&#(x?)([0-9a-fA-F]+);") else { return s }
+        let ns = s as NSString
+        var result = ""
+        var last = 0
+        for m in re.matches(in: s, range: NSRange(location: 0, length: ns.length)) {
+            result += ns.substring(with: NSRange(location: last, length: m.range.location - last))
+            let isHex = ns.substring(with: m.range(at: 1)) == "x"
+            let digits = ns.substring(with: m.range(at: 2))
+            if let code = UInt32(digits, radix: isHex ? 16 : 10), let scalar = Unicode.Scalar(code) {
+                result.append(Character(scalar))
+            } else {
+                result += ns.substring(with: m.range) // leave malformed ref as-is
+            }
+            last = m.range.location + m.range.length
+        }
+        result += ns.substring(from: last)
+        return result
     }
 
     // MARK: - Metadata

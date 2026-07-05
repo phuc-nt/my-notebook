@@ -51,13 +51,21 @@ public struct TextChunker: Sendable {
 
     /// Chunk `fullText`. Boundaries prefer paragraph breaks (\n\n), then sentence enders, then a
     /// hard token cap. Overlap re-includes the tail of the previous chunk for context continuity.
+    ///
+    /// `charStart/charEnd` are UTF-16 code-unit offsets into `fullText`. They are grapheme-aligned
+    /// at emit here, but a consumer that indexes `fullText.utf16` directly (scroll-to-passage)
+    /// must clamp to grapheme boundaries — an offset may fall between the UTF-16 units of a
+    /// combining/ZWJ sequence.
     public func chunk(_ fullText: String, sectionTitle: String? = nil) -> [ChunkSpan] {
-        let scalarsCount = fullText.utf16.count
-        guard scalarsCount > 0 else { return [] }
+        guard !fullText.isEmpty else { return [] }
 
         // Work on Character indices to never split a grapheme; map to UTF-16 offsets at emit.
         let chars = Array(fullText)
         let total = chars.count
+
+        // Prefix sum of per-Character UTF-16 lengths → O(1) offset lookup (was O(n) per emit).
+        var utf16Prefix = [Int](repeating: 0, count: total + 1)
+        for i in 0..<total { utf16Prefix[i + 1] = utf16Prefix[i] + String(chars[i]).utf16.count }
 
         var spans: [ChunkSpan] = []
         var start = 0
@@ -68,15 +76,12 @@ public struct TextChunker: Sendable {
             var end = advanceToTokenCap(chars: chars, from: start)
             end = preferBoundary(chars: chars, from: start, hardEnd: end)
             let slice = String(chars[start..<end])
-            let charStart = utf16Offset(of: start, in: chars)
-            let charEnd = utf16Offset(of: end, in: chars)
-            spans.append(ChunkSpan(text: slice, charStart: charStart, charEnd: charEnd,
+            spans.append(ChunkSpan(text: slice, charStart: utf16Prefix[start], charEnd: utf16Prefix[end],
                                    orderIndex: order, sectionTitle: sectionTitle))
             order += 1
             if end >= total { break }
             // Advance with overlap, but always make forward progress.
-            let nextStart = max(start + 1, end - overlapChars)
-            start = nextStart
+            start = max(start + 1, end - overlapChars)
         }
         return spans
     }
@@ -137,14 +142,4 @@ public struct TextChunker: Sendable {
         return hardEnd
     }
 
-    /// UTF-16 offset of Character index `charIndex` (0..count).
-    private func utf16Offset(of charIndex: Int, in chars: [Character]) -> Int {
-        var offset = 0
-        var idx = 0
-        while idx < charIndex && idx < chars.count {
-            offset += String(chars[idx]).utf16.count
-            idx += 1
-        }
-        return offset
-    }
 }
