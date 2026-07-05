@@ -14,7 +14,7 @@ let package = Package(
         .target(name: "IngestKit", dependencies: ["NotebookCore"]),
         .testTarget(
             name: "IngestKitTests",
-            dependencies: ["IngestKit"],
+            dependencies: ["IngestKit", "NotebookCore"],
             resources: [.copy("Fixtures")]
         ),
     ]
