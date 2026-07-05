@@ -8,3 +8,5 @@ Models/
 spikes/**/Models/
 *.safetensors
 .swiftpm/xcode/package.xcworkspace/xcuserdata/
+spikes/**/.build/
+spikes/**/Package.resolved
