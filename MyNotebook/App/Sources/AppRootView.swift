@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NotebookCore
+import LLMKit
 
 /// Root navigation: notebook list → notebook detail. A minimal, Vietnamese-first shell for the
 /// MVP foundation; chat/artifact/source panes land in later phases.
@@ -75,20 +76,41 @@ struct AppRootView: View {
     }
 }
 
-/// Placeholder notebook detail — sources/chat/artifacts arrive in later phases.
+/// Notebook detail — hosts the grounded chat. Sources/artifacts UI arrive in later phases; the
+/// engine is injected once model management (Phase 8) loads one (nil → chat prompts to install).
 struct NotebookDetailView: View {
+    @Environment(\.modelContext) private var context
     @Bindable var notebook: Notebook
+    /// Provided by the app once a model is loaded; nil until then.
+    var engine: (any TextEngine)? = nil
+    var embedder: MLXEmbeddingProvider? = nil
+
+    @State private var chatModel: ChatViewModel?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            TextField("Tên sổ tay", text: $notebook.title)
-                .font(.largeTitle.bold())
-                .textFieldStyle(.plain)
-            Text("Nguồn, trò chuyện, và tài liệu học tập sẽ xuất hiện ở đây.")
-                .foregroundStyle(.secondary)
-            Spacer()
+        Group {
+            if let chatModel {
+                ChatView(model: chatModel)
+            } else {
+                ProgressView().task { ensureSession() }
+            }
         }
-        .padding()
         .navigationTitle(notebook.title)
+    }
+
+    /// Load-or-create a chat session and build the view model.
+    private func ensureSession() {
+        let session: ChatSession
+        if let existing = notebook.sessions.sorted(by: { $0.createdAt < $1.createdAt }).first {
+            session = existing
+        } else {
+            let s = ChatSession(title: "Trò chuyện")
+            s.notebook = notebook
+            context.insert(s)
+            try? context.save()
+            session = s
+        }
+        chatModel = ChatViewModel(context: context, notebook: notebook, session: session,
+                                  engine: engine, embedder: embedder)
     }
 }
