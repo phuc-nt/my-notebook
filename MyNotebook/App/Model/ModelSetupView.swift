@@ -24,7 +24,13 @@ struct ModelSetupView: View {
                     Text("\(Int(p * 100))%").font(.caption).foregroundStyle(.secondary)
                 }.frame(maxWidth: 300)
             case .ready:
-                Label("Đã sẵn sàng", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                VStack(spacing: 4) {
+                    Label("Đã sẵn sàng", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    if let id = host.loadedModelID,
+                       let entry = ModelCatalog.llms.first(where: { $0.id == id }) {
+                        Text("Đang dùng: \(entry.displayName)").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Button("Bắt đầu") { onReady() }.buttonStyle(.borderedProminent)
             case .failed(let msg):
                 Label(msg, systemImage: "exclamationmark.triangle").foregroundStyle(.red).multilineTextAlignment(.center)
@@ -33,19 +39,33 @@ struct ModelSetupView: View {
                 retryButton
             }
 
-            if !host.isReady {
+            // Model switching must stay available AFTER first install (device finding F-iPad-4:
+            // the old `if !host.isReady` gate hid this list forever once a model loaded, leaving
+            // no way to change or install another model). EngineHost.load handles the safe swap
+            // (beforeReload drains enrichment; interactive turns bracket the engine).
+            if case .downloading = host.state {
+                // hide the list while a download is in flight (one at a time)
+            } else if case .loading = host.state {
+                // likewise while loading
+            } else {
                 Button(showAllModels ? "Ẩn lựa chọn khác" : "Chọn mô hình khác") { showAllModels.toggle() }
                     .font(.caption)
                 if showAllModels {
                     ForEach(ModelCatalog.llms) { m in
                         Button {
+                            showAllModels = false
                             Task { await host.load(m) }
                         } label: {
                             HStack {
+                                if m.id == host.loadedModelID {
+                                    Image(systemName: "checkmark").foregroundStyle(.green)
+                                }
                                 VStack(alignment: .leading) { Text(m.displayName); Text("Cần máy \(m.minRAMGB)GB").font(.caption2).foregroundStyle(.secondary) }
                                 Spacer(); Text(String(format: "%.1fGB", m.sizeGB)).font(.caption)
                             }
-                        }.buttonStyle(.bordered)
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(m.id == host.loadedModelID)
                     }
                 }
             }
