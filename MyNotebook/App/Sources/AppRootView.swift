@@ -35,6 +35,9 @@ struct AppRootView: View {
                 mainSplit
             }
         }
+        #if DEBUG
+        .overlay(alignment: .topTrailing) { MemoryOverlay() }
+        #endif
         .task {
             // Decide once, after the first notebooks load resolves. A restored-backup install has
             // notebooks → skip; a genuinely fresh install has none → show the wizard. No-flash is
