@@ -10,6 +10,9 @@ struct AppRootView: View {
     @Query(sort: \Notebook.updatedAt, order: .reverse) private var notebooks: [Notebook]
     @State private var selection: Notebook?
     @State private var showModelSetup = false
+    /// The chat VM of the currently-open notebook, published up by NotebookDetailView so the
+    /// delete handler can drain an in-flight turn before cascade-deleting its session.
+    @State private var activeChatModel: ChatViewModel?
 
     var startupWarning: String? = nil
     var engineHost: EngineHost
@@ -60,7 +63,8 @@ struct AppRootView: View {
             }
         } detail: {
             if let selection {
-                NotebookDetailView(notebook: selection, engineHost: engineHost, coordinator: coordinator)
+                NotebookDetailView(notebook: selection, engineHost: engineHost, coordinator: coordinator,
+                                   activeChatModel: $activeChatModel)
                     .id(selection.id)   // rebuild chat model when notebook changes
             } else {
                 ContentUnavailableView(
@@ -93,13 +97,20 @@ struct AppRootView: View {
 
     private func deleteNotebooks(_ offsets: IndexSet) {
         let deleted = offsets.map { notebooks[$0] }
+        let deletingSelected = selection.map { sel in deleted.contains { $0.id == sel.id } } ?? false
+        let liveModel = activeChatModel
         // Clear selection first if it points at a soon-to-be-deleted notebook, so the detail
         // pane never renders a deleted SwiftData object (stale reads / crash on property access).
-        if let selection, deleted.contains(where: { $0.id == selection.id }) {
-            self.selection = nil
+        if deletingSelected { self.selection = nil }
+        // Drain any in-flight chat turn on the deleted notebook BEFORE cascade-deleting it — the
+        // turn's persist path would otherwise write an assistant message/citations against a
+        // cascade-deleted session (C1 write-after-delete). onDisappear alone races the delete, so
+        // the delete MUST happen inside the awaited continuation, not before it.
+        Task { @MainActor in
+            if deletingSelected, let liveModel { await liveModel.cancelActiveTurn() }
+            for nb in deleted { context.delete(nb) }
+            try? context.save()
         }
-        for nb in deleted { context.delete(nb) }
-        try? context.save()
     }
 }
 
@@ -110,6 +121,7 @@ struct NotebookDetailView: View {
     @Bindable var notebook: Notebook
     var engineHost: EngineHost
     var coordinator: EnrichmentCoordinator?
+    @Binding var activeChatModel: ChatViewModel?
 
     @State private var chatModel: ChatViewModel?
     @State private var tab = 1
@@ -134,6 +146,14 @@ struct NotebookDetailView: View {
             // On open + whenever a model becomes ready, resume/refresh enrichment.
             coordinator?.enqueueResumable(notebook)
         }
+        .onDisappear {
+            // Switching notebooks tears this view down (parent .id rebuild). Cancel any in-flight
+            // chat turn so it can't persist against a session we're navigating away from, and clear
+            // the published reference. (The DELETE path drains synchronously in deleteNotebooks;
+            // this covers plain switches.)
+            if let m = chatModel { Task { await m.cancelActiveTurn() } }
+            if activeChatModel === chatModel { activeChatModel = nil }
+        }
     }
 
     private func ensureSession() {
@@ -147,7 +167,9 @@ struct NotebookDetailView: View {
             try? context.save()
             session = s
         }
-        chatModel = ChatViewModel(context: context, notebook: notebook, session: session,
-                                  engine: engineHost.engine, embedder: engineHost.embedder, host: engineHost)
+        let vm = ChatViewModel(context: context, notebook: notebook, session: session,
+                               engine: engineHost.engine, embedder: engineHost.embedder, host: engineHost)
+        chatModel = vm
+        activeChatModel = vm   // publish up for the delete-drain path
     }
 }

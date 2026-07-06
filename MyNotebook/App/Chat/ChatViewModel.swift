@@ -35,6 +35,11 @@ final class ChatViewModel {
     /// Optional host — bracket each turn so background enrichment yields to interactive chat.
     private weak var host: EngineHost?
 
+    /// Handle to the in-flight turn so it can be cancelled+awaited before the owning session is
+    /// deleted or switched away from. Without this a detached generation would complete and write
+    /// a message/citations against a possibly-deleted session (the C1 delete-race class).
+    private var turnTask: Task<Void, Never>?
+
     init(context: ModelContext, notebook: Notebook, session: ChatSession,
          engine: (any TextEngine)?, embedder: MLXEmbeddingProvider?, host: EngineHost? = nil) {
         self.context = context
@@ -51,12 +56,33 @@ final class ChatViewModel {
 
     var hasModel: Bool { engine != nil }
 
+    /// Start a turn and await it. Stores a cancellable handle so `cancelActiveTurn()` can stop
+    /// generation before the session is torn down. Callers may `await send()` as before.
     func send() async {
         let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isRunning else { return }
-        guard let engine else { errorMessage = "Chưa cài mô hình AI."; return }
+        guard engine != nil else { errorMessage = "Chưa cài mô hình AI."; return }
 
         draft = ""
+        let task = Task { [weak self] in
+            guard let self else { return }
+            await self.runTurn(question: question)
+        }
+        turnTask = task
+        await task.value
+    }
+
+    /// Cancel the in-flight turn (if any) and wait for it to fully unwind — including its
+    /// `context.save()` catch path — so no write lands after the caller proceeds to delete or
+    /// switch the session. Safe to call when idle (no-op).
+    func cancelActiveTurn() async {
+        turnTask?.cancel()
+        _ = await turnTask?.value
+        turnTask = nil
+    }
+
+    private func runTurn(question: String) async {
+        guard let engine else { return }
         isRunning = true
         errorMessage = nil
         streamingAnswer = ""
@@ -91,6 +117,9 @@ final class ChatViewModel {
                 onProgress: { [weak self] p in Task { @MainActor in self?.progress = p } },
                 onChunk: { [weak self] chunk in Task { @MainActor in self?.streamingAnswer += chunk } }
             )
+            // Re-check cancellation after the awaits: if the user switched/deleted this session
+            // while generating, drop the result instead of writing to a stale session.
+            try Task.checkCancellation()
             // Persist the assistant message + citations.
             let msg = ChatMessage(role: .assistant, text: result.answer)
             msg.session = session
@@ -109,6 +138,7 @@ final class ChatViewModel {
         streamingAnswer = ""
         progress = nil
         isRunning = false
+        turnTask = nil
     }
 
     /// Resolve a tapped citation number within a message to its source text + highlight.
