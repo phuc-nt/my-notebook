@@ -9,7 +9,7 @@ struct AppRootView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Notebook.updatedAt, order: .reverse) private var notebooks: [Notebook]
     @State private var selection: Notebook?
-    @State private var showModelSetup = false
+    
     /// The chat VM of the currently-open notebook, published up by NotebookWorkspaceView so the
     /// delete handler can drain an in-flight turn before cascade-deleting its session.
     @State private var activeChatModel: ChatViewModel?
@@ -69,20 +69,28 @@ struct AppRootView: View {
             }
             .navigationTitle("Sổ tay")
             .toolbar {
-                ToolbarItem {
+                // .titleAndIcon: iPadOS renders toolbar Labels icon-only by default — text must
+                // be forced for the low-tech persona (the original "mystery 🧠" defect).
+                ToolbarItem(placement: .primaryAction) {
                     Button(action: addNotebook) {
                         Label("Thêm sổ tay", systemImage: "plus")
-                    }
+                    }.labelStyle(.titleAndIcon)
                 }
-                ToolbarItem {
-                    Button { showModelSetup = true } label: {
-                        Label("Bộ não AI", systemImage: engineHost.isReady ? "brain.head.profile" : "brain")
-                            .foregroundStyle(engineHost.isReady ? Color.green : Color.orange)
-                    }
+                ToolbarItem(placement: .automatic) {
+                    Button { showSettings = true } label: {
+                        Label("Cài đặt", systemImage: "gearshape")
+                    }.labelStyle(.titleAndIcon)
                 }
-                ToolbarItem {
-                    Button { showSettings = true } label: { Label("Cài đặt", systemImage: "gearshape") }
+            }
+            .safeAreaInset(edge: .bottom) {
+                // Persistent model status: the "Bộ não AI" is a visible object, not a hidden
+                // modal — name/state/progress always readable, tap opens the manager.
+                HStack {
+                    ModelStatusChip(host: engineHost)
+                    Spacer()
                 }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(.bar)
             }
             .overlay {
                 if notebooks.isEmpty {
@@ -105,9 +113,6 @@ struct AppRootView: View {
                     description: Text("Chọn hoặc tạo một sổ tay để bắt đầu.")
                 )
             }
-        }
-        .sheet(isPresented: $showModelSetup) {
-            ModelSetupView(host: engineHost, onReady: { showModelSetup = false })
         }
         .sheet(isPresented: $showSettings) {
             if let store {

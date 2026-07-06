@@ -42,6 +42,13 @@ public final class EngineHost {
     /// The device's recommended default chat model.
     public var recommendedModel: ModelEntry { lifecycle.defaultLLM() }
 
+    /// Whether this device admits `entry` alongside the default embedder (RAM/arch guard) —
+    /// used by the model manager to grey out too-big models WITH a reason instead of hiding them.
+    public func lifecycleAdmits(_ entry: ModelEntry) -> Bool {
+        if case .admit = lifecycle.admit(entry, alongside: ModelCatalog.defaultEmbedder) { return true }
+        return false
+    }
+
     /// Load a catalog chat model (+ the default embedder) for use. Downloads on first run.
     /// Enforces the combined-RAM guard before loading.
     public func load(_ entry: ModelEntry) async {

@@ -4,7 +4,7 @@ import NotebookCore
 import LLMKit
 
 /// First-run guided flow for low-tech VN users: welcome → install model → create notebook → add
-/// source → ask first question. Orchestrates EXISTING components (ModelSetupView, AddSourceContent,
+/// source → ask first question. Orchestrates EXISTING components (ModelManagerView, AddSourceContent,
 /// ChatView). Step advance is driven by real completion events, not blind "Next". Skippable at any
 /// step; on exit it guarantees no orphan state (a created notebook always gets a ChatSession).
 struct OnboardingView: View {
@@ -72,10 +72,10 @@ struct OnboardingView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case 0: welcomeStep
-        // Guard: ModelSetupView fires onReady from BOTH its .onChange(isReady) AND its "Bắt đầu"
-        // button, so it can call back more than once for one "model ready" event. Only advance
-        // OUT of step 1, once — otherwise a second callback skips the notebook step.
-        case 1: ModelSetupView(host: engineHost, onReady: { if step == 1 { advance() } })
+        // Guard: only advance OUT of step 1, once — the manager's onReady fires on the isReady
+        // transition and the footer "Tiếp" can also fire; a second callback must not skip the
+        // notebook step.
+        case 1: ModelManagerView(host: engineHost, onReady: { if step == 1 { advance() } }, embedded: true)
         case 2: notebookStep
         case 3: sourceStep
         default: chatStep

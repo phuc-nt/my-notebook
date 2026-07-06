@@ -44,6 +44,11 @@ struct NotebookWorkspaceView: View {
         }
         .navigationTitle(notebook.title)
         .toolbar {
+            // Model chip in the workspace too — the sidebar (which hosts the full chip) may be
+            // collapsed or off-screen; the model must stay reachable from anywhere.
+            ToolbarItem(placement: .automatic) {
+                ModelStatusChip(host: engineHost, compact: true)
+            }
             if hSize == .regular {
                 // Zone toggles. .titleAndIcon so iPadOS shows the TEXT (toolbar Labels render
                 // icon-only by default — the original "mystery 🧠" defect class).
