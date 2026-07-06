@@ -26,9 +26,12 @@ for M in "${MODELS[@]}"; do
     continue
   fi
   echo "==> GATE $M ($(date '+%H:%M'))"
-  # caffeinate -i: don't idle-sleep while the gate runs.
+  # caffeinate -i: don't idle-sleep while the gate runs. Dedicated derivedDataPath so a
+  # concurrent build (e.g. an iOS device build) can't lock our build.db — the gate must never
+  # fail on "database is locked".
   GATE_MODEL="$M" caffeinate -i xcodebuild \
     -project MyNotebook.xcodeproj -scheme MyNotebook-macOS -destination 'platform=macOS' \
+    -derivedDataPath ".release/gate-dd" \
     -skipPackagePluginValidation -skipMacroValidation \
     -only-testing:MyNotebookTests-macOS/ModelQualityGateTests test 2>&1 | tee "$RESULT" >/dev/null || true
   echo "==> done $M ($(date '+%H:%M'))"
