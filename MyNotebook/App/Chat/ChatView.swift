@@ -52,7 +52,7 @@ struct ChatView: View {
                         model.hasModel ? "Hỏi về sổ tay của bạn" : "Cần cài mô hình AI",
                         systemImage: model.hasModel ? "bubble.left.and.text.bubble.right" : "cpu",
                         description: Text(model.hasModel ? "Nhập câu hỏi bên dưới để bắt đầu."
-                                                         : "Vào phần cài đặt để tải mô hình.")
+                                                         : "Nhấn biểu tượng bộ não ở thanh trên để tải mô hình.")
                     )
                 }
             }
