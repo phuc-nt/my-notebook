@@ -23,12 +23,22 @@ struct SourceListView: View {
         }
         .overlay {
             if sources.isEmpty {
-                ContentUnavailableView("Chưa có nguồn", systemImage: "doc.on.doc",
-                    description: Text("Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu."))
+                // Empty state carries the primary action itself — a bare toolbar ToolbarItem (no
+                // placement) is swallowed by the iPad NavigationSplitView chrome and never shows,
+                // leaving no way to add a source (Track B device finding). A call-to-action button
+                // here works on every device / size class.
+                VStack(spacing: 16) {
+                    ContentUnavailableView("Chưa có nguồn", systemImage: "doc.on.doc",
+                        description: Text("Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu."))
+                    Button { showAdd = true } label: {
+                        Label("Thêm nguồn", systemImage: "plus")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
             }
         }
         .toolbar {
-            ToolbarItem {
+            ToolbarItem(placement: .primaryAction) {
                 Button { showAdd = true } label: { Label("Thêm nguồn", systemImage: "plus") }
             }
         }
