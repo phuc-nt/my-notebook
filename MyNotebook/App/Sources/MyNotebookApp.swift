@@ -24,10 +24,12 @@ struct MyNotebookApp: App {
         }
     }
 
+    @State private var engineHost = EngineHost()
+
     var body: some Scene {
         WindowGroup {
             if let store {
-                AppRootView(startupWarning: startupError)
+                AppRootView(startupWarning: startupError, engineHost: engineHost)
                     .modelContainer(store.container)
             } else {
                 ContentUnavailableView(

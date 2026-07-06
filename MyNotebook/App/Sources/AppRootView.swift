@@ -9,8 +9,10 @@ struct AppRootView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Notebook.updatedAt, order: .reverse) private var notebooks: [Notebook]
     @State private var selection: Notebook?
+    @State private var showModelSetup = false
 
     var startupWarning: String? = nil
+    var engineHost: EngineHost
 
     var body: some View {
         NavigationSplitView {
@@ -34,6 +36,12 @@ struct AppRootView: View {
                         Label("Thêm sổ tay", systemImage: "plus")
                     }
                 }
+                ToolbarItem {
+                    Button { showModelSetup = true } label: {
+                        Label("Bộ não AI", systemImage: engineHost.isReady ? "brain.head.profile" : "brain")
+                            .foregroundStyle(engineHost.isReady ? Color.green : Color.orange)
+                    }
+                }
             }
             .overlay {
                 if notebooks.isEmpty {
@@ -46,7 +54,8 @@ struct AppRootView: View {
             }
         } detail: {
             if let selection {
-                NotebookDetailView(notebook: selection)
+                NotebookDetailView(notebook: selection, engine: engineHost.engine, embedder: engineHost.embedder)
+                    .id(selection.id)   // rebuild chat model when notebook changes
             } else {
                 ContentUnavailableView(
                     "Chọn một sổ tay",
@@ -54,6 +63,9 @@ struct AppRootView: View {
                     description: Text("Chọn hoặc tạo một sổ tay để bắt đầu.")
                 )
             }
+        }
+        .sheet(isPresented: $showModelSetup) {
+            ModelSetupView(host: engineHost, onReady: { showModelSetup = false })
         }
     }
 
