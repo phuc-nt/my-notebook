@@ -26,6 +26,7 @@ struct NotebookWorkspaceView: View {
     @State private var selectedSession: ChatSession?
     @State private var artifactsModel: ArtifactsViewModel?
     @State private var showAddSource = false
+    @State private var showModelManager = false
     @State private var zone = 1   // 0 Nguồn | 1 Trò chuyện | 2 Tài liệu (compact tab selection)
     /// Collapse state is PER-SCENE by design (shared across notebooks in a window, like NotebookLM).
     @SceneStorage("workspace.showSources") private var showSources = true
@@ -62,6 +63,9 @@ struct NotebookWorkspaceView: View {
         }
         .sheet(isPresented: $showAddSource) {
             AddSourceSheet(notebook: notebook, onAdded: { coordinator?.enqueueResumable(notebook) })
+        }
+        .sheet(isPresented: $showModelManager) {
+            ModelManagerView(host: engineHost)
         }
         .task(id: engineHost.loadedModelID) {
             // On open + whenever a model becomes ready: resume enrichment AND rebind both VMs so
@@ -119,12 +123,31 @@ struct NotebookWorkspaceView: View {
     // MARK: - Zones (shared by both layouts; each has a labeled header carrying its primary
     // action — zone-local, never a bare toolbar item that layout composition could swallow)
 
+    /// Sources still being processed. Terminal set = {indexed, failed, approxChunked} —
+    /// approxChunked is terminal-until-a-model-installs (red team: counting it as in-progress
+    /// would show a PERMANENT fake "đang lập chỉ mục" to model-less users).
+    private var indexingCount: Int {
+        notebook.sources.filter {
+            $0.ingestState != .indexed && $0.ingestState != .failed && $0.ingestState != .approxChunked
+        }.count
+    }
+
     private var sourcesZone: some View {
         VStack(spacing: 0) {
             zoneHeader("Nguồn") {
                 Button { showAddSource = true } label: { Label("Thêm", systemImage: "plus") }
                     .labelStyle(.titleAndIcon)
                     .buttonStyle(.bordered).controlSize(.small)
+            }
+            // Background work is VISIBLE (redesign principle 3): aggregate indexing status.
+            if indexingCount > 0 {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Đang lập chỉ mục \(indexingCount)/\(notebook.sources.count) nguồn…")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(.horizontal, 12).padding(.bottom, 6)
             }
             Divider()
             SourceListView(notebook: notebook, coordinator: coordinator,
@@ -144,8 +167,16 @@ struct NotebookWorkspaceView: View {
                 onDelete: { deleteSession($0) }
             )
             Divider()
-            if let chatModel { ChatView(model: chatModel) }
-            else { ProgressView().task { ensureSession() } }
+            if let chatModel {
+                ChatView(model: chatModel,
+                         hasSources: !notebook.sources.isEmpty,
+                         onOpenModelManager: { showModelManager = true },
+                         onGoToSources: {
+                             // Regular: reveal the rail; compact: switch to the Nguồn tab.
+                             if hSize == .regular { showSources = true } else { zone = 0 }
+                             showAddSource = true
+                         })
+            } else { ProgressView().task { ensureSession() } }
         }
     }
 

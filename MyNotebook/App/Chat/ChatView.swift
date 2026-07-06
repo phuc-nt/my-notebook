@@ -5,6 +5,11 @@ import NotebookCore
 /// answer bubble, pipeline progress, and an input bar. Tapping a citation opens the source reader.
 struct ChatView: View {
     @State var model: ChatViewModel
+    /// Empty-state CTAs (redesign p3). Optional: the onboarding wizard passes nil (its own flow
+    /// already covers install/add — dead buttons would confuse the first-run).
+    var hasSources: Bool = true
+    var onOpenModelManager: (() -> Void)? = nil
+    var onGoToSources: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,12 +53,22 @@ struct ChatView: View {
             }
             .overlay {
                 if model.messages.isEmpty && !model.isRunning {
-                    ContentUnavailableView(
-                        model.hasModel ? "Hỏi về sổ tay của bạn" : "Cần cài mô hình AI",
-                        systemImage: model.hasModel ? "bubble.left.and.text.bubble.right" : "cpu",
-                        description: Text(model.hasModel ? "Nhập câu hỏi bên dưới để bắt đầu."
-                                                         : "Nhấn biểu tượng bộ não ở thanh trên để tải mô hình.")
-                    )
+                    if !model.hasModel {
+                        EmptyStateCTA(title: "Cần cài mô hình AI", systemImage: "cpu",
+                                      message: "Cài Bộ não AI để bắt đầu hỏi đáp trên máy của bạn.",
+                                      buttonTitle: onOpenModelManager != nil ? "Cài mô hình" : nil,
+                                      buttonSystemImage: "arrow.down.circle.fill",
+                                      buttonAction: onOpenModelManager)
+                    } else if !hasSources {
+                        EmptyStateCTA(title: "Chưa có nguồn để hỏi", systemImage: "doc.on.doc",
+                                      message: "Thêm tài liệu trước — câu trả lời luôn dựa trên nguồn của bạn.",
+                                      buttonTitle: onGoToSources != nil ? "Thêm nguồn" : nil,
+                                      buttonAction: onGoToSources)
+                    } else {
+                        EmptyStateCTA(title: "Hỏi về sổ tay của bạn",
+                                      systemImage: "bubble.left.and.text.bubble.right",
+                                      message: "Nhập câu hỏi bên dưới để bắt đầu.")
+                    }
                 }
             }
         }

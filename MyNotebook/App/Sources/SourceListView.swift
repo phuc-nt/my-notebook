@@ -28,14 +28,10 @@ struct SourceListView: View {
         .overlay {
             if sources.isEmpty {
                 // Empty state carries the primary action itself (device finding F-iPad-1).
-                VStack(spacing: 16) {
-                    ContentUnavailableView("Chưa có nguồn", systemImage: "doc.on.doc",
-                        description: Text("Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu."))
-                    Button { onRequestAdd() } label: {
-                        Label("Thêm nguồn", systemImage: "plus")
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
+                EmptyStateCTA(title: "Chưa có nguồn", systemImage: "doc.on.doc",
+                              message: "Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu.",
+                              buttonTitle: "Thêm nguồn",
+                              buttonAction: onRequestAdd)
             }
         }
     }

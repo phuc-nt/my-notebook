@@ -20,16 +20,28 @@ struct ChatSessionBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            // One menu: pick a session, and manage the current one — every action LABELED
+            // (redesign principle 1; the old bar had three bare icon buttons).
             Menu {
-                ForEach(sessions) { s in
-                    Button {
-                        onSelect(s)
-                    } label: {
-                        Label(s.title, systemImage: s.id == selected?.id ? "checkmark" : "bubble.left")
+                Section("Chuyển trò chuyện") {
+                    ForEach(sessions) { s in
+                        Button {
+                            onSelect(s)
+                        } label: {
+                            Label(s.title, systemImage: s.id == selected?.id ? "checkmark" : "bubble.left")
+                        }
                     }
                 }
-                if !sessions.isEmpty { Divider() }
-                Button { onNew() } label: { Label("Trò chuyện mới", systemImage: "plus") }
+                Divider()
+                if let selected {
+                    Button {
+                        renameText = selected.title; renaming = selected
+                    } label: { Label("Đổi tên trò chuyện này", systemImage: "pencil") }
+                    Button(role: .destructive) {
+                        confirmingDelete = selected
+                    } label: { Label("Xoá trò chuyện này", systemImage: "trash") }
+                        .disabled(sessions.count <= 1)   // keep at least one session
+                }
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: "bubble.left.and.text.bubble.right")
@@ -42,22 +54,11 @@ struct ChatSessionBar: View {
 
             Spacer()
 
-            if let selected {
-                Button {
-                    renameText = selected.title; renaming = selected
-                } label: { Image(systemName: "pencil") }
-                    .help("Đổi tên")
-                Button(role: .destructive) {
-                    confirmingDelete = selected
-                } label: { Image(systemName: "trash") }
-                    .help("Xoá trò chuyện")
-                    .disabled(sessions.count <= 1)   // keep at least one session
-            }
-            Button { onNew() } label: { Image(systemName: "square.and.pencil") }
-                .help("Trò chuyện mới")
+            Button { onNew() } label: { Label("Trò chuyện mới", systemImage: "square.and.pencil") }
+                .labelStyle(.titleAndIcon)
+                .buttonStyle(.bordered).controlSize(.small)
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .buttonStyle(.borderless)
         .alert("Đổi tên trò chuyện", isPresented: Binding(get: { renaming != nil },
                                                           set: { if !$0 { renaming = nil } })) {
             TextField("Tên", text: $renameText)

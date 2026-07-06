@@ -13,6 +13,9 @@ struct AppRootView: View {
     /// The chat VM of the currently-open notebook, published up by NotebookWorkspaceView so the
     /// delete handler can drain an in-flight turn before cascade-deleting its session.
     @State private var activeChatModel: ChatViewModel?
+    @State private var renaming: Notebook?
+    @State private var renameText = ""
+    @State private var confirmingDelete: Notebook?
 
     var startupWarning: String? = nil
     var engineHost: EngineHost
@@ -64,8 +67,43 @@ struct AppRootView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .contextMenu {
+                        Button { renameText = nb.title; renaming = nb } label: {
+                            Label("Đổi tên", systemImage: "pencil")
+                        }
+                        Button(role: .destructive) { confirmingDelete = nb } label: {
+                            Label("Xoá sổ tay", systemImage: "trash")
+                        }
+                    }
                 }
-                .onDelete(perform: deleteNotebooks)
+                .onDelete { offsets in
+                    // Swipe-delete routes through the SAME confirm as the context menu — a
+                    // notebook cascade-deletes sources/chats/artifacts; never destroy silently.
+                    if let first = offsets.first.map({ notebooks[$0] }) { confirmingDelete = first }
+                }
+            }
+            .alert("Đổi tên sổ tay", isPresented: Binding(get: { renaming != nil },
+                                                          set: { if !$0 { renaming = nil } })) {
+                TextField("Tên", text: $renameText)
+                Button("Lưu") {
+                    if let nb = renaming, !renameText.trimmingCharacters(in: .whitespaces).isEmpty {
+                        nb.title = renameText; try? context.save()
+                    }
+                    renaming = nil
+                }
+                Button("Huỷ", role: .cancel) { renaming = nil }
+            }
+            .confirmationDialog("Xoá sổ tay này? Mọi nguồn, trò chuyện và tài liệu trong đó sẽ mất. Không thể hoàn tác.",
+                                isPresented: Binding(get: { confirmingDelete != nil },
+                                                     set: { if !$0 { confirmingDelete = nil } }),
+                                titleVisibility: .visible) {
+                Button("Xoá", role: .destructive) {
+                    if let nb = confirmingDelete, let idx = notebooks.firstIndex(where: { $0.id == nb.id }) {
+                        deleteNotebooks(IndexSet(integer: idx))
+                    }
+                    confirmingDelete = nil
+                }
+                Button("Huỷ", role: .cancel) { confirmingDelete = nil }
             }
             .navigationTitle("Sổ tay")
             .toolbar {
@@ -94,11 +132,10 @@ struct AppRootView: View {
             }
             .overlay {
                 if notebooks.isEmpty {
-                    ContentUnavailableView(
-                        "Chưa có sổ tay",
-                        systemImage: "book.closed",
-                        description: Text("Nhấn + để tạo sổ tay đầu tiên.")
-                    )
+                    EmptyStateCTA(title: "Chưa có sổ tay", systemImage: "book.closed",
+                                  message: "Mỗi sổ tay gom các nguồn về một chủ đề.",
+                                  buttonTitle: "Tạo sổ tay đầu tiên",
+                                  buttonAction: addNotebook)
                 }
             }
         } detail: {
