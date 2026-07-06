@@ -124,7 +124,12 @@ struct NotebookDetailView: View {
     @Binding var activeChatModel: ChatViewModel?
 
     @State private var chatModel: ChatViewModel?
+    @State private var selectedSession: ChatSession?
     @State private var tab = 1
+    /// Monotonic token: each session switch/new/delete bumps it and only commits its `bind` if it
+    /// is still the latest request. Serializes the async drain+bind so rapid taps can't leave the
+    /// UI bound to a superseded session (unstructured Tasks don't resume in creation order).
+    @State private var sessionRequestSeq = 0
 
     var body: some View {
         TabView(selection: $tab) {
@@ -132,7 +137,16 @@ struct NotebookDetailView: View {
                            onSourceAdded: { coordinator?.enqueueResumable(notebook) })
                 .tabItem { Label("Nguồn", systemImage: "doc.on.doc") }.tag(0)
 
-            Group {
+            VStack(spacing: 0) {
+                ChatSessionBar(
+                    notebook: notebook,
+                    selected: selectedSession,
+                    onSelect: { switchToSession($0) },
+                    onNew: { newSession() },
+                    onRename: { renameSession($0, to: $1) },
+                    onDelete: { deleteSession($0) }
+                )
+                Divider()
                 if let chatModel { ChatView(model: chatModel) }
                 else { ProgressView().task { ensureSession() } }
             }
@@ -156,20 +170,76 @@ struct NotebookDetailView: View {
         }
     }
 
+    private var orderedSessions: [ChatSession] { notebook.orderedSessions }
+
     private func ensureSession() {
-        let session: ChatSession
-        if let existing = notebook.sessions.sorted(by: { $0.createdAt < $1.createdAt }).first {
-            session = existing
-        } else {
-            let s = ChatSession(title: "Trò chuyện")
-            s.notebook = notebook
-            context.insert(s)
-            try? context.save()
-            session = s
-        }
+        let session = orderedSessions.first ?? makeSession()
+        bind(to: session)
+    }
+
+    private func makeSession() -> ChatSession {
+        let s = ChatSession(title: "Trò chuyện")
+        s.notebook = notebook
+        context.insert(s)
+        try? context.save()
+        return s
+    }
+
+    /// Build the ChatViewModel for `session` and publish it. Caller must have drained any prior
+    /// turn first (switchToSession does this).
+    private func bind(to session: ChatSession) {
         let vm = ChatViewModel(context: context, notebook: notebook, session: session,
                                engine: engineHost.engine, embedder: engineHost.embedder, host: engineHost)
         chatModel = vm
-        activeChatModel = vm   // publish up for the delete-drain path
+        activeChatModel = vm
+        selectedSession = session
+    }
+
+    private func switchToSession(_ session: ChatSession) {
+        guard session.id != selectedSession?.id else { return }
+        // Drain the current turn BEFORE swapping the model — a late persist must not land on the
+        // session we're leaving (same write-after-switch class as the delete-race). Token-guard so
+        // a superseded request never commits its bind.
+        sessionRequestSeq += 1
+        let token = sessionRequestSeq
+        let old = chatModel
+        Task { @MainActor in
+            await old?.cancelActiveTurn()
+            guard token == sessionRequestSeq else { return }   // a newer request superseded us
+            bind(to: session)
+        }
+    }
+
+    private func newSession() {
+        let s = makeSession()
+        switchToSession(s)
+    }
+
+    private func renameSession(_ session: ChatSession, to title: String) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        session.title = trimmed
+        try? context.save()
+    }
+
+    private func deleteSession(_ session: ChatSession) {
+        // Drain any in-flight turn on the session being deleted BEFORE cascade-deleting it
+        // (C1 write-after-delete). Token-guard the rebind. Always backfill so the notebook can
+        // never end up with zero sessions, regardless of which session was deleted.
+        sessionRequestSeq += 1
+        let token = sessionRequestSeq
+        let isSelected = session.id == selectedSession?.id
+        let live = isSelected ? chatModel : nil
+        Task { @MainActor in
+            if let live { await live.cancelActiveTurn() }
+            context.delete(session)
+            try? context.save()
+            guard token == sessionRequestSeq else { return }
+            // Rebind if we removed the selected session, or if that emptied the notebook.
+            if isSelected || orderedSessions.isEmpty {
+                let next = orderedSessions.first ?? makeSession()
+                bind(to: next)
+            }
+        }
     }
 }

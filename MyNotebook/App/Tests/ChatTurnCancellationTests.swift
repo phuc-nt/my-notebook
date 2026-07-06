@@ -107,6 +107,30 @@ final class ChatTurnCancellationTests: XCTestCase {
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<ChatSession>()), 0)
     }
 
+    /// Multi-session isolation: two sessions in a notebook keep their own messages; deleting one
+    /// cascade-removes only its messages, leaving the other's intact.
+    func testSessionsAreIsolatedAndDeleteCascadesOnlyItsOwn() throws {
+        let store = try NotebookStore(inMemory: true)
+        let ctx = ModelContext(store.container)
+        let nb = Notebook(title: "NB"); ctx.insert(nb)
+        let s1 = ChatSession(title: "A"); s1.notebook = nb; ctx.insert(s1)
+        let s2 = ChatSession(title: "B"); s2.notebook = nb; ctx.insert(s2)
+        let m1 = ChatMessage(role: .user, text: "câu hỏi A"); m1.session = s1; ctx.insert(m1)
+        let m2 = ChatMessage(role: .user, text: "câu hỏi B"); m2.session = s2; ctx.insert(m2)
+        try ctx.save()
+
+        XCTAssertEqual(s1.messages.count, 1)
+        XCTAssertEqual(s2.messages.count, 1)
+
+        ctx.delete(s1)
+        try ctx.save()
+
+        let remaining = try ctx.fetch(FetchDescriptor<ChatSession>())
+        XCTAssertEqual(remaining.map(\.title), ["B"])
+        let msgs = try ctx.fetch(FetchDescriptor<ChatMessage>())
+        XCTAssertEqual(msgs.map(\.text), ["câu hỏi B"], "delete cascaded the wrong session's messages")
+    }
+
     func testCancelWhenIdleIsNoOp() async throws {
         let store = try NotebookStore(inMemory: true)
         let ctx = ModelContext(store.container)

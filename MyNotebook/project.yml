@@ -5,6 +5,7 @@ options:
     macOS: "26.0"
     iOS: "26.0"
   createIntermediateGroups: true
+  developmentLanguage: vi   # Vietnamese-first: source strings ARE the vi localization
 
 settings:
   base:
@@ -16,6 +17,7 @@ settings:
     GENERATE_INFOPLIST_FILE: YES
     ENABLE_USER_SCRIPT_SANDBOXING: NO
     SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_EMIT_LOC_STRINGS: YES   # extract LocalizedStringKey literals into the String Catalog
 
 packages:
   NotebookCore:

@@ -1,0 +1,116 @@
+{
+  "sourceLanguage": "vi",
+  "strings": {
+    "– %@": {},
+    "%lld nguồn": {},
+    "%lld.": {},
+    "%lld/%lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "%lld%%": {},
+    "+ %@": {},
+    "A: %@": {},
+    "Ẩn lựa chọn khác": {},
+    "Bản khôi phục sẽ được áp dụng khi bạn mở lại ứng dụng.": {},
+    "Bắt đầu": {},
+    "Bộ não AI": {},
+    "Bộ não AI trên máy của bạn": {},
+    "Cài %@": {},
+    "Cài đặt": {},
+    "Cần cài mô hình AI": {},
+    "Cần khởi động lại": {},
+    "Cần máy %lldGB": {},
+    "Câu %lld/%lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Câu %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Câu hỏi": {},
+    "Câu tiếp": {},
+    "Chọn hoặc tạo một sổ tay để bắt đầu.": {},
+    "Chọn mô hình khác": {},
+    "Chọn một sổ tay": {},
+    "Chọn tệp (PDF, DOCX, TXT, ảnh)": {},
+    "Chưa có nguồn": {},
+    "Chưa có sổ tay": {},
+    "Chưa có tài liệu": {},
+    "Đã sẵn sàng": {},
+    "Đang thêm…": {},
+    "Đáp án": {},
+    "Điểm: %lld/%lld": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Điểm: %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Đổi tên": {},
+    "Đổi tên trò chuyện": {},
+    "Đóng": {},
+    "Đồng ý, tải nội dung": {},
+    "Dữ liệu không rời khỏi máy. Chỉ khi tải mô hình hoặc thêm liên kết web mới cần Internet.": {},
+    "Dung lượng": {},
+    "Dùng menu Tạo để sinh tài liệu học tập.": {},
+    "Gửi yêu cầu ra Internet tới địa chỉ này?": {},
+    "Hoàn thành": {},
+    "Hỏi về sổ tay của bạn": {},
+    "https://…": {},
+    "Huỷ": {},
+    "Kho dữ liệu": {},
+    "Khôi phục sẽ áp dụng khi khởi động lại ứng dụng; dữ liệu hiện tại được giữ an toàn.": {},
+    "Khôi phục từ bản sao lưu…": {},
+    "Không có thẻ nào.": {},
+    "Lỗi đọc dữ liệu": {},
+    "Lỗi khởi tạo": {},
+    "Lưu": {},
+    "Mô hình": {},
+    "Nguồn": {},
+    "Nhấn + để tạo sổ tay đầu tiên.": {},
+    "Nhập câu hỏi bên dưới để bắt đầu.": {},
+    "Nhập câu hỏi…": {},
+    "Q: %@": {},
+    "Sao lưu & khôi phục": {},
+    "Sao lưu dữ liệu…": {},
+    "Sau": {},
+    "series": {},
+    "Sổ tay": {},
+    "Tài liệu": {},
+    "Tạo": {},
+    "Tên": {},
+    "Thao tác này gửi yêu cầu ra Internet.": {},
+    "Thêm": {},
+    "Thêm nguồn": {},
+    "Thêm sổ tay": {},
+    "Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu.": {},
+    "Tiêu đề (tuỳ chọn)": {},
+    "Trò chuyện": {},
+    "Trò chuyện mới": {},
+    "Trước": {},
+    "Vào Bộ não AI để tải mô hình.": {},
+    "Vào phần cài đặt để tải mô hình.": {},
+    "x": {},
+    "Xem kết quả": {},
+    "Xoá": {},
+    "Xoá tất cả": {},
+    "Xoá toàn bộ dữ liệu": {},
+    "Xoá toàn bộ dữ liệu? Không thể hoàn tác.": {},
+    "Xoá trò chuyện": {},
+    "Xoá trò chuyện này? Không thể hoàn tác.": {}
+  },
+  "version": "1.0"
+}
