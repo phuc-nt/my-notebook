@@ -14,6 +14,8 @@ struct AppRootView: View {
     var startupWarning: String? = nil
     var engineHost: EngineHost
     var coordinator: EnrichmentCoordinator? = nil
+    var store: NotebookStore? = nil
+    @State private var showSettings = false
 
     var body: some View {
         NavigationSplitView {
@@ -43,6 +45,9 @@ struct AppRootView: View {
                             .foregroundStyle(engineHost.isReady ? Color.green : Color.orange)
                     }
                 }
+                ToolbarItem {
+                    Button { showSettings = true } label: { Label("Cài đặt", systemImage: "gearshape") }
+                }
             }
             .overlay {
                 if notebooks.isEmpty {
@@ -67,6 +72,15 @@ struct AppRootView: View {
         }
         .sheet(isPresented: $showModelSetup) {
             ModelSetupView(host: engineHost, onReady: { showModelSetup = false })
+        }
+        .sheet(isPresented: $showSettings) {
+            if let store {
+                NavigationStack {
+                    SettingsView(store: store, coordinator: coordinator)
+                        .navigationTitle("Cài đặt")
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Đóng") { showSettings = false } } }
+                }
+            }
         }
     }
 

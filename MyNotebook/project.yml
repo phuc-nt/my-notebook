@@ -38,6 +38,7 @@ targets:
       - path: App/Chat
       - path: App/Artifacts
       - path: App/Model
+      - path: App/Settings
       - path: App/Resources
     dependencies:
       - package: NotebookCore
@@ -60,6 +61,7 @@ targets:
       - path: App/Chat
       - path: App/Artifacts
       - path: App/Model
+      - path: App/Settings
       - path: App/Resources
     dependencies:
       - package: NotebookCore

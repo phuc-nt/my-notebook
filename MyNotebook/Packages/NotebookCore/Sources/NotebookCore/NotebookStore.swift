@@ -186,4 +186,60 @@ public final class NotebookStore: @unchecked Sendable {
         )) ?? URL.temporaryDirectory
         return base.appendingPathComponent("MyNotebook", isDirectory: true)
     }
+
+    // MARK: - Staged restore (red-team: never copy over an OPEN store)
+
+    private static let pendingDirName = "Restore.pending"
+
+    /// Stage a backup for restore. Copies the backup's store files into a pending directory and
+    /// writes a marker. The actual swap happens at NEXT LAUNCH via `applyPendingRestore` (before
+    /// the container opens) — so we never overwrite an open SQLite store. Caller then relaunches.
+    public func stageRestore(fromBackupDir backupDir: URL) throws {
+        let fm = FileManager.default
+        let pending = storeDirectory.appendingPathComponent(Self.pendingDirName, isDirectory: true)
+        if fm.fileExists(atPath: pending.path) { try fm.removeItem(at: pending) }
+        try fm.createDirectory(at: pending, withIntermediateDirectories: true)
+        var copiedMain = false
+        for suffix in Self.sidecarSuffixes {
+            let src = backupDir.appendingPathComponent(Self.storeFileName + suffix)
+            guard fm.fileExists(atPath: src.path) else { continue }
+            try fm.copyItem(at: src, to: pending.appendingPathComponent(Self.storeFileName + suffix))
+            if suffix.isEmpty { copiedMain = true }
+        }
+        guard copiedMain else {
+            try? fm.removeItem(at: pending)
+            throw NotebookStoreError.restoreFailed(underlying: "bản sao lưu không có tệp store")
+        }
+        // Marker signals applyPendingRestore to perform the swap next launch.
+        try Data().write(to: pending.appendingPathComponent(".ready"))
+    }
+
+    /// Apply a staged restore BEFORE opening the container. Call FIRST in app init. Swaps the
+    /// current store aside (reusing the corrupt-aside uniqueness) then moves the pending files in.
+    /// Aside-first ordering means a crash mid-swap never loses the current store.
+    public static func applyPendingRestore(storeDirectory dir: URL? = nil) {
+        let fm = FileManager.default
+        let storeDir = dir ?? defaultStoreDirectory()
+        let pending = storeDir.appendingPathComponent(pendingDirName, isDirectory: true)
+        guard fm.fileExists(atPath: pending.appendingPathComponent(".ready").path) else { return }
+
+        let storeURL = storeDir.appendingPathComponent(storeFileName)
+        // 1. Move the current store aside (unique name; never overwrites a prior recovery copy).
+        try? moveStoreAside(storeURL: storeURL, in: storeDir)
+        // 2. Move pending files into place.
+        for suffix in sidecarSuffixes {
+            let src = pending.appendingPathComponent(storeFileName + suffix)
+            guard fm.fileExists(atPath: src.path) else { continue }
+            let dst = URL(fileURLWithPath: storeURL.path + suffix)
+            if fm.fileExists(atPath: dst.path) { try? fm.removeItem(at: dst) }
+            try? fm.moveItem(at: src, to: dst)
+        }
+        // 3. Clear the pending dir.
+        try? fm.removeItem(at: pending)
+    }
+
+    public var hasPendingRestore: Bool {
+        FileManager.default.fileExists(
+            atPath: storeDirectory.appendingPathComponent(Self.pendingDirName).appendingPathComponent(".ready").path)
+    }
 }

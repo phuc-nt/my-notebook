@@ -10,6 +10,10 @@ struct MyNotebookApp: App {
     private let startupError: String?
 
     init() {
+        // Apply any staged restore BEFORE opening the store (swap happens while nothing holds the
+        // SQLite file — red-team fix; never copy over an open store).
+        NotebookStore.applyPendingRestore()
+
         // On-disk store has its own backup-then-retry recovery. If even that fails, try an
         // in-memory store so the app is usable this session. If BOTH fail (e.g. a schema/
         // migration bug that also breaks in-memory), render an error scene rather than trapping.
@@ -48,7 +52,7 @@ struct RootContainerView: View {
     @State private var coordinator: EnrichmentCoordinator?
 
     var body: some View {
-        AppRootView(startupWarning: startupError, engineHost: engineHost, coordinator: coordinator)
+        AppRootView(startupWarning: startupError, engineHost: engineHost, coordinator: coordinator, store: store)
             .task {
                 if coordinator == nil {
                     let coord = EnrichmentCoordinator(container: store.container, host: engineHost)

@@ -71,11 +71,13 @@
 		E2790C75BD2CE3CACBEF5FAA /* ArtifactEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52ABCAC58A96526BA56FD11 /* ArtifactEngineAdapter.swift */; };
 		E2D61D8572C1193F0EDAE5DA /* ChatPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4991D177DA4FF94B391DD31B /* ChatPipeline.swift */; };
 		E37555875499FB43F3A9FBEE /* RetrievalKit in Frameworks */ = {isa = PBXBuildFile; productRef = F71D1A4D286E753BBF2CB555 /* RetrievalKit */; };
+		E4F95EF038495C707F295363 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8785CAD9CBA4FFFCA882AB94 /* SettingsView.swift */; };
 		EB02BEF46CAD1F93860A818E /* AddSourceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A7F31C8F33CDE53E5ED31CA /* AddSourceSheet.swift */; };
 		ED65B8A8924BAEF300DCC276 /* EngineHostTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1EAD7BCD9C86E10F9A1C212 /* EngineHostTests.swift */; };
 		F0FE8FC97376174C7B6578E8 /* AnswerTextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC224B35B4EB74E4A96F50D2 /* AnswerTextRenderer.swift */; };
 		F65895020500B16A2B260C24 /* CitationAndPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 018DAD24C5773623C713AD38 /* CitationAndPromptTests.swift */; };
 		F9B0F2BE34FFF4643C34B935 /* LLMKit in Frameworks */ = {isa = PBXBuildFile; productRef = A787E76390586DCA24ABE537 /* LLMKit */; };
+		FCD5D66A76A6062926FDA3BB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8785CAD9CBA4FFFCA882AB94 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -104,6 +106,7 @@
 		73966CB095803457AC329F85 /* EngineHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineHost.swift; sourceTree = "<group>"; };
 		7A7F31C8F33CDE53E5ED31CA /* AddSourceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddSourceSheet.swift; sourceTree = "<group>"; };
 		854C50082ABA766143906A66 /* PerfBaselineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfBaselineTests.swift; sourceTree = "<group>"; };
+		8785CAD9CBA4FFFCA882AB94 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLXInferenceSmokeTests.swift; sourceTree = "<group>"; };
 		8BE9C82B6BC276AEC7B4BCD6 /* SourceReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceReaderView.swift; sourceTree = "<group>"; };
 		8C4FD981E401BD564225C549 /* ArtifactKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ArtifactKit; path = Packages/ArtifactKit; sourceTree = SOURCE_ROOT; };
@@ -244,6 +247,14 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		A227963D353076E637B5C0C4 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				8785CAD9CBA4FFFCA882AB94 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
 		C285297CF94C2959D5F144B6 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
@@ -262,6 +273,7 @@
 				EE2DA4E479F342966702A060 /* Chat */,
 				6EBC67B8F0CCCDAAD5FD6DAA /* Model */,
 				6DCC22F094DB01A5E3CBD466 /* Resources */,
+				A227963D353076E637B5C0C4 /* Settings */,
 				C285297CF94C2959D5F144B6 /* Sources */,
 				37D3227D9A109E085479F698 /* Tests */,
 			);
@@ -462,6 +474,7 @@
 				00FA5041C11AACBF523A781E /* ModelSetupView.swift in Sources */,
 				8380CECF9B2A747E0EAFFA5F /* MyNotebookApp.swift in Sources */,
 				A6893622E1101C689A32927C /* RetrievalAdapters.swift in Sources */,
+				FCD5D66A76A6062926FDA3BB /* SettingsView.swift in Sources */,
 				D5093F90065C3984D9647847 /* SourceListView.swift in Sources */,
 				58E06FAF77D8ED5F8A23B8F0 /* SourceReaderView.swift in Sources */,
 			);
@@ -509,6 +522,7 @@
 				E231101C18DEF3A2D10637CE /* ModelSetupView.swift in Sources */,
 				5B436CD4957F12C2CA87D2C9 /* MyNotebookApp.swift in Sources */,
 				8D9C80102CEBD51794A61D18 /* RetrievalAdapters.swift in Sources */,
+				E4F95EF038495C707F295363 /* SettingsView.swift in Sources */,
 				8DF215735F338652076E58BF /* SourceListView.swift in Sources */,
 				100064BFFF40F612E20BCF45 /* SourceReaderView.swift in Sources */,
 			);
