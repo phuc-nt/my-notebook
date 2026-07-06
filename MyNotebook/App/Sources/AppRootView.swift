@@ -20,7 +20,36 @@ struct AppRootView: View {
     var store: NotebookStore? = nil
     @State private var showSettings = false
 
+    /// First-run wizard gate. Persisted flag + a launch-time snapshot of whether any notebooks
+    /// existed, so the decision is taken ONCE after the @Query first resolves (no empty-flash) and
+    /// never keys off live engine state (autoload/restore mutate that async).
+    @AppStorage("onboardingDone") private var onboardingDone = false
+    @State private var showOnboarding: Bool?
+
     var body: some View {
+        Group {
+            if showOnboarding == true {
+                OnboardingView(engineHost: engineHost, coordinator: coordinator,
+                               onDone: { onboardingDone = true; showOnboarding = false })
+            } else {
+                mainSplit
+            }
+        }
+        .task {
+            // Decide once, after the first notebooks load resolves. A restored-backup install has
+            // notebooks → skip; a genuinely fresh install has none → show the wizard. No-flash is
+            // trustworthy because a staged restore is applied in MyNotebookApp.init BEFORE the
+            // store opens (NotebookStore.applyPendingRestore), so `notebooks` is already populated
+            // for a restored install by the time this runs. While `showOnboarding` is nil the body
+            // renders mainSplit, never the wizard, so the decision only ever flips ON for a truly
+            // empty install.
+            if showOnboarding == nil {
+                showOnboarding = !onboardingDone && notebooks.isEmpty
+            }
+        }
+    }
+
+    private var mainSplit: some View {
         NavigationSplitView {
             List(selection: $selection) {
                 ForEach(notebooks) { nb in
