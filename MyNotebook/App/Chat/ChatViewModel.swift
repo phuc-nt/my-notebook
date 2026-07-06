@@ -32,14 +32,17 @@ final class ChatViewModel {
     private let session: ChatSession
     private let engine: (any TextEngine)?
     private let embedder: MLXEmbeddingProvider?
+    /// Optional host — bracket each turn so background enrichment yields to interactive chat.
+    private weak var host: EngineHost?
 
     init(context: ModelContext, notebook: Notebook, session: ChatSession,
-         engine: (any TextEngine)?, embedder: MLXEmbeddingProvider?) {
+         engine: (any TextEngine)?, embedder: MLXEmbeddingProvider?, host: EngineHost? = nil) {
         self.context = context
         self.notebook = notebook
         self.session = session
         self.engine = engine
         self.embedder = embedder
+        self.host = host
     }
 
     var messages: [ChatMessage] {
@@ -57,6 +60,10 @@ final class ChatViewModel {
         isRunning = true
         errorMessage = nil
         streamingAnswer = ""
+
+        // Bracket the turn so enrichment yields to chat; always decremented (defer).
+        host?.beginInteractiveTurn()
+        defer { host?.endInteractiveTurn() }
 
         // Persist the user message immediately.
         let userMsg = ChatMessage(role: .user, text: question)

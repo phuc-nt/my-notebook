@@ -24,12 +24,10 @@ struct MyNotebookApp: App {
         }
     }
 
-    @State private var engineHost = EngineHost()
-
     var body: some Scene {
         WindowGroup {
             if let store {
-                AppRootView(startupWarning: startupError, engineHost: engineHost)
+                RootContainerView(store: store, startupError: startupError)
                     .modelContainer(store.container)
             } else {
                 ContentUnavailableView(
@@ -39,5 +37,24 @@ struct MyNotebookApp: App {
                 )
             }
         }
+    }
+}
+
+/// Owns the app-session engine host + enrichment coordinator (both need the live store/container).
+struct RootContainerView: View {
+    let store: NotebookStore
+    let startupError: String?
+    @State private var engineHost = EngineHost()
+    @State private var coordinator: EnrichmentCoordinator?
+
+    var body: some View {
+        AppRootView(startupWarning: startupError, engineHost: engineHost, coordinator: coordinator)
+            .task {
+                if coordinator == nil {
+                    let coord = EnrichmentCoordinator(container: store.container, host: engineHost)
+                    engineHost.beforeReload = { await coord.cancelAll() }
+                    coordinator = coord
+                }
+            }
     }
 }

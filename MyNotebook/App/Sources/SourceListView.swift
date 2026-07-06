@@ -5,6 +5,7 @@ import NotebookCore
 /// Lists a notebook's sources with ingest/enrichment state, and hosts the add-source sheet.
 struct SourceListView: View {
     @Bindable var notebook: Notebook
+    var onSourceAdded: () -> Void = {}
     @Environment(\.modelContext) private var context
     @State private var showAdd = false
 
@@ -31,7 +32,7 @@ struct SourceListView: View {
             }
         }
         .sheet(isPresented: $showAdd) {
-            AddSourceSheet(notebook: notebook)
+            AddSourceSheet(notebook: notebook, onAdded: onSourceAdded)
         }
     }
 

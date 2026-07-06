@@ -13,6 +13,7 @@ struct AppRootView: View {
 
     var startupWarning: String? = nil
     var engineHost: EngineHost
+    var coordinator: EnrichmentCoordinator? = nil
 
     var body: some View {
         NavigationSplitView {
@@ -54,7 +55,7 @@ struct AppRootView: View {
             }
         } detail: {
             if let selection {
-                NotebookDetailView(notebook: selection, engine: engineHost.engine, embedder: engineHost.embedder)
+                NotebookDetailView(notebook: selection, engineHost: engineHost, coordinator: coordinator)
                     .id(selection.id)   // rebuild chat model when notebook changes
             } else {
                 ContentUnavailableView(
@@ -93,15 +94,15 @@ struct AppRootView: View {
 struct NotebookDetailView: View {
     @Environment(\.modelContext) private var context
     @Bindable var notebook: Notebook
-    var engine: (any TextEngine)? = nil
-    var embedder: MLXEmbeddingProvider? = nil
+    var engineHost: EngineHost
+    var coordinator: EnrichmentCoordinator?
 
     @State private var chatModel: ChatViewModel?
     @State private var tab = 1
 
     var body: some View {
         TabView(selection: $tab) {
-            SourceListView(notebook: notebook)
+            SourceListView(notebook: notebook, onSourceAdded: { coordinator?.enqueueResumable(notebook) })
                 .tabItem { Label("Nguồn", systemImage: "doc.on.doc") }.tag(0)
 
             Group {
@@ -110,13 +111,16 @@ struct NotebookDetailView: View {
             }
             .tabItem { Label("Trò chuyện", systemImage: "bubble.left.and.text.bubble.right") }.tag(1)
 
-            ArtifactsView(notebook: notebook, engine: engine)
+            ArtifactsView(notebook: notebook, engine: engineHost.engine)
                 .tabItem { Label("Tài liệu", systemImage: "sparkles.rectangle.stack") }.tag(2)
         }
         .navigationTitle(notebook.title)
+        .task(id: engineHost.loadedModelID) {
+            // On open + whenever a model becomes ready, resume/refresh enrichment.
+            coordinator?.enqueueResumable(notebook)
+        }
     }
 
-    /// Load-or-create a chat session and build the view model.
     private func ensureSession() {
         let session: ChatSession
         if let existing = notebook.sessions.sorted(by: { $0.createdAt < $1.createdAt }).first {
@@ -129,6 +133,6 @@ struct NotebookDetailView: View {
             session = s
         }
         chatModel = ChatViewModel(context: context, notebook: notebook, session: session,
-                                  engine: engine, embedder: embedder)
+                                  engine: engineHost.engine, embedder: engineHost.embedder, host: engineHost)
     }
 }

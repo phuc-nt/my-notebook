@@ -20,6 +20,19 @@ public final class EngineHost {
     public private(set) var embedder: MLXEmbeddingProvider?
     public private(set) var loadedModelID: String?
 
+    /// Count of in-flight interactive (chat) turns. The EnrichmentCoordinator yields (pauses
+    /// between chunks) while this is > 0 so background work never starves chat. ChatViewModel
+    /// brackets each run with begin/endInteractiveTurn using `defer` so error/cancel paths always
+    /// decrement.
+    public private(set) var interactiveTurns = 0
+    public func beginInteractiveTurn() { interactiveTurns += 1 }
+    public func endInteractiveTurn() { interactiveTurns = max(0, interactiveTurns - 1) }
+
+    /// Set by the app to the EnrichmentCoordinator's cancelAll — awaited before a model swap so
+    /// old + new weights are never resident together (RAM guard bypass) and no enrichment writes
+    /// against a swapped engine.
+    public var beforeReload: (@MainActor () async -> Void)?
+
     private let lifecycle = EngineLifecycle()
     public var capabilities: DeviceCapabilities { lifecycle.capabilities }
 
@@ -43,6 +56,9 @@ public final class EngineHost {
         case .admit:
             break
         }
+
+        // Cancel any in-flight enrichment before swapping engines (RAM-guard + stale-write safety).
+        if engine != nil { await beforeReload?() }
 
         state = .loading("Đang tải \(entry.displayName)…")
         do {
