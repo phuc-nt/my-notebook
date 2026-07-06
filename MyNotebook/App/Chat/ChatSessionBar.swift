@@ -11,6 +11,7 @@ struct ChatSessionBar: View {
     let onNew: () -> Void
     let onRename: (ChatSession, String) -> Void
     let onDelete: (ChatSession) -> Void
+    var onBrowse: () -> Void = {}
 
     @State private var renaming: ChatSession?
     @State private var renameText = ""
@@ -33,6 +34,7 @@ struct ChatSessionBar: View {
                     }
                 }
                 Divider()
+                Button { onBrowse() } label: { Label("Tất cả trò chuyện…", systemImage: "clock.arrow.circlepath") }
                 if let selected {
                     Button {
                         renameText = selected.title; renaming = selected

@@ -95,6 +95,7 @@ final class ChatViewModel {
         let userMsg = ChatMessage(role: .user, text: question)
         userMsg.session = session
         context.insert(userMsg)
+        session.updatedAt = .now   // recency ordering
         try? context.save()
 
         // Build the per-turn pipeline (resolver snapshots the notebook's chunks).
@@ -129,6 +130,7 @@ final class ChatViewModel {
                 cite.message = msg
                 context.insert(cite)
             }
+            session.updatedAt = .now   // recency ordering
             try? context.save()
         } catch is CancellationError {
             // user cancelled — leave the partial nowhere; drop it.

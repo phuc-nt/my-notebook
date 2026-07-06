@@ -27,6 +27,7 @@ struct NotebookWorkspaceView: View {
     @State private var artifactsModel: ArtifactsViewModel?
     @State private var showAddSource = false
     @State private var showModelManager = false
+    @State private var showSessionBrowser = false
     @State private var zone = 1   // 0 Nguồn | 1 Trò chuyện | 2 Tài liệu (compact tab selection)
     /// Collapse state is PER-SCENE by design (shared across notebooks in a window, like NotebookLM).
     @SceneStorage("workspace.showSources") private var showSources = true
@@ -66,6 +67,9 @@ struct NotebookWorkspaceView: View {
         }
         .sheet(isPresented: $showModelManager) {
             ModelManagerView(host: engineHost)
+        }
+        .sheet(isPresented: $showSessionBrowser) {
+            SessionBrowserView(notebook: notebook, onResume: { switchToSession($0) })
         }
         .task(id: engineHost.loadedModelID) {
             // On open + whenever a model becomes ready: resume enrichment AND rebind both VMs so
@@ -164,7 +168,8 @@ struct NotebookWorkspaceView: View {
                 onSelect: { switchToSession($0) },
                 onNew: { newSession() },
                 onRename: { renameSession($0, to: $1) },
-                onDelete: { deleteSession($0) }
+                onDelete: { deleteSession($0) },
+                onBrowse: { showSessionBrowser = true }
             )
             Divider()
             if let chatModel {
