@@ -88,24 +88,30 @@ struct AppRootView: View {
     }
 }
 
-/// Notebook detail — hosts the grounded chat. Sources/artifacts UI arrive in later phases; the
-/// engine is injected once model management (Phase 8) loads one (nil → chat prompts to install).
+/// Notebook detail — tabbed: sources / grounded chat / artifacts. The engine is injected once a
+/// model is loaded (nil → chat & artifacts prompt to install).
 struct NotebookDetailView: View {
     @Environment(\.modelContext) private var context
     @Bindable var notebook: Notebook
-    /// Provided by the app once a model is loaded; nil until then.
     var engine: (any TextEngine)? = nil
     var embedder: MLXEmbeddingProvider? = nil
 
     @State private var chatModel: ChatViewModel?
+    @State private var tab = 1
 
     var body: some View {
-        Group {
-            if let chatModel {
-                ChatView(model: chatModel)
-            } else {
-                ProgressView().task { ensureSession() }
+        TabView(selection: $tab) {
+            SourceListView(notebook: notebook)
+                .tabItem { Label("Nguồn", systemImage: "doc.on.doc") }.tag(0)
+
+            Group {
+                if let chatModel { ChatView(model: chatModel) }
+                else { ProgressView().task { ensureSession() } }
             }
+            .tabItem { Label("Trò chuyện", systemImage: "bubble.left.and.text.bubble.right") }.tag(1)
+
+            ArtifactsView(notebook: notebook, engine: engine)
+                .tabItem { Label("Tài liệu", systemImage: "sparkles.rectangle.stack") }.tag(2)
         }
         .navigationTitle(notebook.title)
     }
