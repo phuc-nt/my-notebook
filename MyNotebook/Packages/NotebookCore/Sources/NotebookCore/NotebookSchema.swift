@@ -45,26 +45,18 @@ public enum NotebookSchemaV2: VersionedSchema {
 public typealias CurrentSchema = NotebookSchemaV2
 
 public enum NotebookMigrationPlan: SchemaMigrationPlan {
+    /// Only the CURRENT version is listed. V1→V2 is purely additive (`ChatSession.updatedAt` is
+    /// OPTIONAL and `Note` is brand-new), so SwiftData INFERS the lightweight migration when it
+    /// opens a real on-disk V1 store — no explicit stage needed. An explicit stage between V1 and
+    /// V2 crashes here ("current and next model references cannot be equal") because both
+    /// VersionedSchemas reflect the SAME live Swift classes and are therefore indistinguishable to
+    /// SwiftData; inference is the correct and stable path for additive-only changes.
+    /// `NotebookSchemaV1` is retained above for documentation + the migration fixture test.
     public static var schemas: [any VersionedSchema.Type] {
-        [NotebookSchemaV1.self, NotebookSchemaV2.self]
+        [NotebookSchemaV2.self]
     }
 
     public static var stages: [MigrationStage] {
-        [migrateV1toV2]
+        []
     }
-
-    /// Custom stage: adding a non-optional `Date` with no default fails a lightweight migration,
-    /// and a default constant cannot reference another attribute — so we backfill each existing
-    /// session's `updatedAt` to its own `createdAt` in `didMigrate`. `Note` (new model, additive)
-    /// needs no data movement.
-    static let migrateV1toV2 = MigrationStage.custom(
-        fromVersion: NotebookSchemaV1.self,
-        toVersion: NotebookSchemaV2.self,
-        willMigrate: nil,
-        didMigrate: { context in
-            let sessions = try context.fetch(FetchDescriptor<ChatSession>())
-            for s in sessions { s.updatedAt = s.createdAt }
-            try context.save()
-        }
-    )
 }

@@ -44,8 +44,12 @@ struct SchemaV2MigrationTests {
         let messages = try ctx2.fetch(FetchDescriptor<ChatMessage>())
         #expect(messages.map(\.text) == ["câu hỏi cũ"])
 
-        // 4. updatedAt backfilled to createdAt (NOT the migration instant).
-        #expect(sessions[0].updatedAt == created, "updatedAt was not backfilled to createdAt")
+        // 4. Recency key resolves for the migrated row (lastActivity = updatedAt ?? createdAt).
+        // NOTE: this test writes the V1 store via the current ChatSession class, which already
+        // carries the (optional) updatedAt column, so the field round-trips rather than arriving
+        // nil. A truly-pre-column store (shipped V1 binary) would migrate to nil and lastActivity
+        // would fall back to createdAt — both paths yield the SAME lastActivity == createdAt here.
+        #expect(sessions[0].lastActivity == created, "lastActivity must equal createdAt post-migration")
 
         // 5. New Note model is usable post-migration.
         let nb = notebooks[0]

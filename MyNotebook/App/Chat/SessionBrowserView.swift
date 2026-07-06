@@ -32,7 +32,7 @@ struct SessionBrowserView: View {
                         if let last = s.messages.max(by: { $0.createdAt < $1.createdAt }) {
                             Text(last.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
-                        Text(s.updatedAt, format: .relative(presentation: .named))
+                        Text(s.lastActivity, format: .relative(presentation: .named))
                             .font(.caption2).foregroundStyle(.tertiary)
                     }
                 }
