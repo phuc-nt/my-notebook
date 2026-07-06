@@ -36,6 +36,7 @@ targets:
     sources:
       - path: App/Sources
       - path: App/Chat
+      - path: App/Artifacts
       - path: App/Resources
     dependencies:
       - package: NotebookCore
@@ -56,6 +57,7 @@ targets:
     sources:
       - path: App/Sources
       - path: App/Chat
+      - path: App/Artifacts
       - path: App/Resources
     dependencies:
       - package: NotebookCore
@@ -81,6 +83,7 @@ targets:
       - package: LLMKit
       - package: RetrievalKit
       - package: IngestKit
+      - package: ArtifactKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: tech.lighton.mynotebook.tests
