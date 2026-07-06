@@ -2,13 +2,17 @@ import SwiftUI
 import SwiftData
 import NotebookCore
 
-/// Lists a notebook's sources with ingest/enrichment state, and hosts the add-source sheet.
+/// Lists a notebook's sources with ingest/enrichment state. The add-source SHEET and its
+/// presentation state live in the workspace container (hoisted — a size-class flip re-identifies
+/// branch children and would dismiss a locally-owned sheet mid-paste); this view only REQUESTS
+/// adding via `onRequestAdd`. It contributes NO toolbar items: in the 3-zone layout all zones
+/// mount at once and their toolbars would merge/collide — the zone header owns the affordance.
 struct SourceListView: View {
     @Bindable var notebook: Notebook
     var coordinator: EnrichmentCoordinator?
     var onSourceAdded: () -> Void = {}
+    var onRequestAdd: () -> Void = {}
     @Environment(\.modelContext) private var context
-    @State private var showAdd = false
 
     private var sources: [Source] {
         notebook.sources.sorted { $0.addedAt < $1.addedAt }
@@ -23,27 +27,16 @@ struct SourceListView: View {
         }
         .overlay {
             if sources.isEmpty {
-                // Empty state carries the primary action itself — a bare toolbar ToolbarItem (no
-                // placement) is swallowed by the iPad NavigationSplitView chrome and never shows,
-                // leaving no way to add a source (Track B device finding). A call-to-action button
-                // here works on every device / size class.
+                // Empty state carries the primary action itself (device finding F-iPad-1).
                 VStack(spacing: 16) {
                     ContentUnavailableView("Chưa có nguồn", systemImage: "doc.on.doc",
                         description: Text("Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu."))
-                    Button { showAdd = true } label: {
+                    Button { onRequestAdd() } label: {
                         Label("Thêm nguồn", systemImage: "plus")
                     }
                     .buttonStyle(.borderedProminent)
                 }
             }
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { showAdd = true } label: { Label("Thêm nguồn", systemImage: "plus") }
-            }
-        }
-        .sheet(isPresented: $showAdd) {
-            AddSourceSheet(notebook: notebook, onAdded: onSourceAdded)
         }
     }
 
