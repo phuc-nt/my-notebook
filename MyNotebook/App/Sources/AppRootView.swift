@@ -102,7 +102,8 @@ struct NotebookDetailView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            SourceListView(notebook: notebook, onSourceAdded: { coordinator?.enqueueResumable(notebook) })
+            SourceListView(notebook: notebook, coordinator: coordinator,
+                           onSourceAdded: { coordinator?.enqueueResumable(notebook) })
                 .tabItem { Label("Nguồn", systemImage: "doc.on.doc") }.tag(0)
 
             Group {

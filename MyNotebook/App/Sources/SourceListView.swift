@@ -5,6 +5,7 @@ import NotebookCore
 /// Lists a notebook's sources with ingest/enrichment state, and hosts the add-source sheet.
 struct SourceListView: View {
     @Bindable var notebook: Notebook
+    var coordinator: EnrichmentCoordinator?
     var onSourceAdded: () -> Void = {}
     @Environment(\.modelContext) private var context
     @State private var showAdd = false
@@ -37,12 +38,16 @@ struct SourceListView: View {
     }
 
     private func deleteSources(_ offsets: IndexSet) {
-        for i in offsets {
-            // NOTE: once R1 phase 2 lands, this must await EnrichmentCoordinator.cancel(sourceID:)
-            // before delete. Today, cascade delete + per-turn index rebuild handle correctness.
-            context.delete(sources[i])
+        let toDelete = offsets.map { sources[$0] }
+        Task {
+            // Await enrichment cancel BEFORE delete so no background context writes against a
+            // cascade-deleted source/chunks (cross-context write hazard).
+            for source in toDelete {
+                await coordinator?.cancel(sourceID: source.id)
+            }
+            for source in toDelete { context.delete(source) }
+            try? context.save()
         }
-        try? context.save()
     }
 }
 

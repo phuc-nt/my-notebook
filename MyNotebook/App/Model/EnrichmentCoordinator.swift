@@ -14,17 +14,12 @@ struct EngineEnrichmentLLM: EnrichmentLLM {
 }
 
 /// Drives per-source background enrichment (red-team canonical order):
-/// `chunked → embedded (raw vectors) → prefixed (prefix + re-embed enrichedText) → indexed
-/// (section summaries)`. Dense retrieval is available right after the embed-raw stage, so the
-/// slow prefixer never gates it.
+/// `chunked/approxChunked → embedded (raw vectors) → prefixed (prefix + re-embed) → indexed
+/// (section summaries)`. Dense retrieval is available right after the embed-raw stage.
 ///
-/// Safety invariants (from red-team review):
-///  - SINGLE-FLIGHT: an `activeOrQueued` set, checked+inserted synchronously, one consumer task.
-///  - SNAPSHOT: engine/embedder/embedderID captured ONCE per source (model-swap safe).
-///  - YIELD: awaits `EngineHost.interactiveTurns == 0` between chunks.
-///  - CANCEL: `cancel(sourceID:)`/`cancelAll()` awaited by delete + model-swap paths.
-///  - VALIDATE: re-checks the source still exists before each stage write (delete race).
-///  - Uses a BACKGROUND ModelContext (not mainContext) for the many [Float] writes.
+/// The @MainActor coordinator owns the queue + single-flight set + cancel flags and reads the
+/// host. The actual embed/prefix/summarize work + SQLite writes run OFF the main actor in
+/// `EnrichmentWorker` (its own `ModelContext`), so hundreds of [Float] writes don't jank the UI.
 @MainActor
 @Observable
 public final class EnrichmentCoordinator {
@@ -34,55 +29,50 @@ public final class EnrichmentCoordinator {
     private var activeOrQueued: Set<UUID> = []
     private var queue: [UUID] = []
     private var consumer: Task<Void, Never>?
-    private var cancelledSources: Set<UUID> = []
+    private let worker: EnrichmentWorker
 
     public init(container: ModelContainer, host: EngineHost) {
         self.container = container
         self.host = host
+        self.worker = EnrichmentWorker(container: container)
     }
 
-    /// Enqueue a source for enrichment (idempotent — double triggers are no-ops).
     public func enqueue(_ sourceID: UUID) {
         guard host.engine != nil, host.embedder != nil else { return }
-        if activeOrQueued.contains(sourceID) { return }   // single-flight
+        if activeOrQueued.contains(sourceID) { return }   // single-flight (no await between check+insert)
         activeOrQueued.insert(sourceID)
         queue.append(sourceID)
         startConsumerIfNeeded()
     }
 
-    /// Enqueue all non-terminal / prefix-stale sources of a notebook (called on open + model-ready).
     public func enqueueResumable(_ notebook: Notebook) {
-        for source in notebook.sources where needsEnrichment(source) {
+        let currentEmbedder = host.embedder?.embedderID
+        for source in notebook.sources where needsEnrichment(source, currentEmbedder: currentEmbedder) {
             enqueue(source.id)
         }
     }
 
-    private func needsEnrichment(_ source: Source) -> Bool {
-        // Not yet indexed, OR indexed but some chunk is prefix-stale / wrong-embedder.
+    private func needsEnrichment(_ source: Source, currentEmbedder: String?) -> Bool {
         if source.ingestState != .indexed && source.ingestState != .failed
             && source.ingestState != .extracted { return true }
-        let currentEmbedder = host.embedder?.embedderID
         return source.chunks.contains { chunkNeedsEmbed($0, currentEmbedder: currentEmbedder) }
     }
 
-    /// Cancel enrichment for one source and await the consumer noticing it.
+    /// Cancel enrichment for one source; awaited by the delete path BEFORE `context.delete`.
     public func cancel(sourceID: UUID) async {
-        cancelledSources.insert(sourceID)
         activeOrQueued.remove(sourceID)
         queue.removeAll { $0 == sourceID }
-        // Let the consumer observe the flag at its next chunk boundary.
-        await Task.yield()
+        await worker.cancel(sourceID: sourceID)
     }
 
-    /// Cancel everything (model swap/delete). Awaits the consumer stopping.
+    /// Cancel everything (model swap/delete). Awaits the consumer + worker stopping.
     public func cancelAll() async {
-        cancelledSources.formUnion(activeOrQueued)
         queue.removeAll()
+        await worker.cancelAll()
         consumer?.cancel()
         _ = await consumer?.value
         consumer = nil
         activeOrQueued.removeAll()
-        cancelledSources.removeAll()
     }
 
     // MARK: - Consumer
@@ -97,82 +87,108 @@ public final class EnrichmentCoordinator {
 
     private func drain() async {
         while let next = dequeue() {
-            await enrich(sourceID: next)
+            // Snapshot engine/embedder ONCE per source (model-swap safety) — Sendable values.
+            guard let eng = host.engine, let emb = host.embedder else { activeOrQueued.remove(next); continue }
+            let h = host
+            let interactiveGate: @Sendable () async -> Bool = { await MainActor.run { h.interactiveTurns > 0 } }
+            await worker.enrich(sourceID: next, engine: eng, embedder: emb,
+                                embedderID: emb.embedderID, interactiveActive: interactiveGate)
             activeOrQueued.remove(next)
         }
     }
 
     private func dequeue() -> UUID? { queue.isEmpty ? nil : queue.removeFirst() }
 
-    // MARK: - Per-source enrichment (background context)
+}
 
-    private func enrich(sourceID: UUID) async {
-        // Snapshot engine/embedder ONCE (model-swap safety). Coordinator is @MainActor so we can
-        // read host directly.
-        guard let eng = host.engine, let emb = host.embedder else { return }
-        let embedderID = emb.embedderID
+/// A chunk needs (re)embedding if it has no vector, a different embedder, or a prefix its
+/// vector doesn't reflect (prefix-stale). Pure — callable from any isolation.
+func chunkNeedsEmbed(_ chunk: Chunk, currentEmbedder: String?) -> Bool {
+    if chunk.embedding == nil { return true }
+    if let cur = currentEmbedder, chunk.embedderID != cur { return true }
+    if chunk.contextPrefix != nil && !chunk.embeddedWithPrefix { return true }
+    return false
+}
+
+/// Off-main-actor worker owning its own `ModelContext`. All SQLite writes happen here, off the
+/// main thread. Cancellation is cooperative via a per-source flag checked at chunk boundaries.
+actor EnrichmentWorker {
+    private let container: ModelContainer
+    private var cancelled: Set<UUID> = []
+    init(container: ModelContainer) { self.container = container }
+
+    func cancel(sourceID: UUID) { cancelled.insert(sourceID) }
+    func cancelAll() { /* flags cleared per-run; nothing resident to stop but the current await */ }
+
+    func enrich(sourceID: UUID, engine: any TextEngine, embedder: MLXEmbeddingProvider,
+                embedderID: String, interactiveActive: @escaping @Sendable () async -> Bool) async {
+        cancelled.remove(sourceID)
         let ctx = ModelContext(container)
-        let llm = EngineEnrichmentLLM(engine: eng)
-        let prefixer = ContextualPrefixer(llm: llm)
-        let summarizer = SectionSummarizer(llm: llm)
+        let prefixer = ContextualPrefixer(llm: EngineEnrichmentLLM(engine: engine))
+        let summarizer = SectionSummarizer(llm: EngineEnrichmentLLM(engine: engine))
 
-        func fetchSource() -> Source? {
+        func source() -> Source? {
             try? ctx.fetch(FetchDescriptor<Source>(predicate: #Predicate { $0.id == sourceID })).first
         }
-        func isCancelled() -> Bool { cancelledSources.contains(sourceID) || Task.isCancelled }
-        func chunks(of s: Source) -> [Chunk] { s.chunks.sorted { $0.orderIndex < $1.orderIndex } }
+        func stop() -> Bool { cancelled.contains(sourceID) || Task.isCancelled }
+        func orderedChunks() -> [Chunk] { source()?.chunks.sorted { $0.orderIndex < $1.orderIndex } ?? [] }
+        func yieldToChat() async { while await interactiveActive() { try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return } } }
 
-        guard let source0 = fetchSource() else { return }  // deleted before we started
-        let docTitle = source0.title
+        guard let s0 = source() else { return }
+        let docTitle = s0.title
 
-        // STAGE A — embed RAW text (dense retrieval available after this).
-        for chunk in chunks(of: source0) {
-            if isCancelled() { return }
+        // STAGE A — embed RAW text. Normalize .chunked AND .approxChunked (the real ingest state).
+        for chunk in orderedChunks() {
+            if stop() { return }
             await yieldToChat()
-            guard fetchSource() != nil else { return }  // delete race
+            guard source() != nil else { return }   // delete race: source gone → abort
             if chunkNeedsEmbed(chunk, currentEmbedder: embedderID), chunk.contextPrefix == nil {
-                if let vec = try? await emb.embed([chunk.text]).first {
+                if let vec = try? await embedder.embed([chunk.text]).first {
+                    guard source() != nil else { return }   // re-check after the await
                     chunk.embedding = vec; chunk.embedderID = embedderID
                     chunk.embedderDims = vec.count; chunk.embeddedWithPrefix = false
                     try? ctx.save()
                 }
             }
         }
-        if let s = fetchSource(), s.ingestState == .chunked { s.ingestState = .embedded; try? ctx.save() }
+        if let s = source(), s.ingestState == .chunked || s.ingestState == .approxChunked {
+            s.ingestState = .embedded; try? ctx.save()
+        }
 
         // STAGE B — contextual prefix + re-embed enriched text.
-        for chunk in chunks(of: fetchSource() ?? source0) {
-            if isCancelled() { return }
+        for chunk in orderedChunks() {
+            if stop() { return }
             await yieldToChat()
-            guard fetchSource() != nil else { return }
+            guard source() != nil else { return }
             if chunk.contextPrefix == nil {
                 if let pfx = try? await prefixer.prefix(chunkText: chunk.text, documentTitle: docTitle,
                                                         sectionTitle: chunk.sectionTitle), !pfx.isEmpty {
+                    guard source() != nil else { return }
                     chunk.contextPrefix = pfx
-                    if let vec = try? await emb.embed([chunk.enrichedText]).first {
+                    if let vec = try? await embedder.embed([chunk.enrichedText]).first {
+                        guard source() != nil else { return }
                         chunk.embedding = vec; chunk.embedderID = embedderID
                         chunk.embedderDims = vec.count; chunk.embeddedWithPrefix = true
                     }
                     try? ctx.save()
                 }
             } else if chunkNeedsEmbed(chunk, currentEmbedder: embedderID) {
-                // Prefix exists but embedding is stale (prefix-stale or wrong embedder) → re-embed.
-                if let vec = try? await emb.embed([chunk.enrichedText]).first {
+                if let vec = try? await embedder.embed([chunk.enrichedText]).first {
+                    guard source() != nil else { return }
                     chunk.embedding = vec; chunk.embedderID = embedderID
                     chunk.embedderDims = vec.count; chunk.embeddedWithPrefix = true
                     try? ctx.save()
                 }
             }
         }
-        if let s = fetchSource(), s.ingestState == .embedded { s.ingestState = .prefixed; try? ctx.save() }
+        if let s = source(), s.ingestState == .embedded { s.ingestState = .prefixed; try? ctx.save() }
 
         // STAGE C — section summaries (once).
-        if let s = fetchSource(), s.sectionSummaries.isEmpty {
-            if isCancelled() { return }
-            let texts = chunks(of: s).map(\.text)
+        if let s = source(), s.sectionSummaries.isEmpty {
+            if stop() { return }
+            let texts = orderedChunks().map(\.text)
             let groups = (try? await summarizer.summarize(chunkTexts: texts)) ?? nil
-            if let groups {
-                guard let s2 = fetchSource() else { return }
+            if let groups, let s2 = source() {
                 for g in groups {
                     let summary = SectionSummary(title: g.title, summary: g.summary,
                                                  startChunk: g.startChunk, endChunk: g.endChunk)
@@ -183,23 +199,6 @@ public final class EnrichmentCoordinator {
                 try? ctx.save()
             }
         }
-        if let s = fetchSource(), s.ingestState == .prefixed { s.ingestState = .indexed; try? ctx.save() }
-    }
-
-    /// A chunk needs (re)embedding if it has no vector, a different embedder, or a prefix its
-    /// vector doesn't reflect (prefix-stale).
-    private func chunkNeedsEmbed(_ chunk: Chunk, currentEmbedder: String?) -> Bool {
-        if chunk.embedding == nil { return true }
-        if let cur = currentEmbedder, chunk.embedderID != cur { return true }
-        if chunk.contextPrefix != nil && !chunk.embeddedWithPrefix { return true }
-        return false
-    }
-
-    /// Pause between chunks while an interactive chat turn is running.
-    private func yieldToChat() async {
-        while host.interactiveTurns > 0 {
-            try? await Task.sleep(for: .milliseconds(100))
-            if Task.isCancelled { return }
-        }
+        if let s = source(), s.ingestState == .prefixed { s.ingestState = .indexed; try? ctx.save() }
     }
 }

@@ -76,4 +76,12 @@ public final class EngineHost {
 
     /// Whether a chat engine is ready.
     public var isReady: Bool { if case .ready = state { return true }; return false }
+
+    /// Test seam: inject a (possibly fake) engine + real embedder without downloading a chat model.
+    public func loadForTest(engine: any TextEngine, embedder: MLXEmbeddingProvider) async throws {
+        self.engine = engine
+        self.embedder = embedder
+        self.loadedModelID = "test"
+        state = .ready(modelID: "test")
+    }
 }
