@@ -79,6 +79,8 @@ targets:
     platform: macOS
     sources:
       - path: App/Tests
+      - path: Tests/EvalCorpus
+        type: folder   # bundled as a blue folder resource
     dependencies:
       - target: MyNotebook-macOS
       - package: NotebookCore
