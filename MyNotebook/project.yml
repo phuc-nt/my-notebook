@@ -81,6 +81,8 @@ targets:
       - path: App/Tests
       - path: Tests/EvalCorpus
         type: folder   # bundled as a blue folder resource
+      - path: Tests/InjectionFixtures
+        type: folder
     dependencies:
       - target: MyNotebook-macOS
       - package: NotebookCore

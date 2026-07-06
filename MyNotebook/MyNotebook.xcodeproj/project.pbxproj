@@ -54,7 +54,9 @@
 		95C97FCE3EDDB5F2EFDE417B /* EnrichmentCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1D950D2AC9AFA8E88AD7CE /* EnrichmentCoordinator.swift */; };
 		99B6497B17D59D44CB678FF9 /* ArtifactsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DED0B3ED65D4A607DC1440F /* ArtifactsViewModelTests.swift */; };
 		9B8CD2CAD046558E8C0A4A21 /* IngestKit in Frameworks */ = {isa = PBXBuildFile; productRef = 625A8ADB90615D1D78A21F4C /* IngestKit */; };
+		9BA6170E65B3B2D18EBBBDCD /* InjectionFixtures in Resources */ = {isa = PBXBuildFile; fileRef = A86C08ACF0393797F1BA963A /* InjectionFixtures */; };
 		9C1B24553D97B887CB67078F /* ArtifactsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC9E9513DEB0D5EBE8B2969C /* ArtifactsView.swift */; };
+		9E0AB6043102BF6CB939267F /* InjectionGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B63E7D41F7D99B517E027572 /* InjectionGateTests.swift */; };
 		A5C607A3CEB23BA7AA595F3B /* NotebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 59C4A6A39B4B6DF94F0F2337 /* NotebookCore */; };
 		A6893622E1101C689A32927C /* RetrievalAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D89EF30D834DF083A394BA /* RetrievalAdapters.swift */; };
 		AB4AF9531478C608FCA22F5D /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA5220E92EF7AFF1C0E1C86 /* ChatView.swift */; };
@@ -108,9 +110,11 @@
 		9DED0B3ED65D4A607DC1440F /* ArtifactsViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactsViewModelTests.swift; sourceTree = "<group>"; };
 		A52ABCAC58A96526BA56FD11 /* ArtifactEngineAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactEngineAdapter.swift; sourceTree = "<group>"; };
 		A6C52B4FA47E45168E609903 /* EnrichmentCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentCoordinatorTests.swift; sourceTree = "<group>"; };
+		A86C08ACF0393797F1BA963A /* InjectionFixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = InjectionFixtures; path = Tests/InjectionFixtures; sourceTree = SOURCE_ROOT; };
 		AB1D950D2AC9AFA8E88AD7CE /* EnrichmentCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentCoordinator.swift; sourceTree = "<group>"; };
 		AC9E9513DEB0D5EBE8B2969C /* ArtifactsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactsView.swift; sourceTree = "<group>"; };
 		B5F05C0431E98E705F932261 /* MyNotebook-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MyNotebook-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B63E7D41F7D99B517E027572 /* InjectionGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InjectionGateTests.swift; sourceTree = "<group>"; };
 		BCA7DE3B04D1A4C835B6AA08 /* IngestKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IngestKit; path = Packages/IngestKit; sourceTree = SOURCE_ROOT; };
 		CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmbeddingSmokeTests.swift; sourceTree = "<group>"; };
 		CD9D7EE4A727B58BAEAFF7D3 /* ModelSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSetupView.swift; sourceTree = "<group>"; };
@@ -181,6 +185,7 @@
 				CBD615C3251AF884C62178B8 /* EmbeddingSmokeTests.swift */,
 				F1EAD7BCD9C86E10F9A1C212 /* EngineHostTests.swift */,
 				A6C52B4FA47E45168E609903 /* EnrichmentCoordinatorTests.swift */,
+				B63E7D41F7D99B517E027572 /* InjectionGateTests.swift */,
 				89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */,
 				D30BC583E5388C7834AB26B5 /* OfflineGateTests.swift */,
 			);
@@ -290,6 +295,7 @@
 			isa = PBXGroup;
 			children = (
 				97409538235B350930357865 /* EvalCorpus */,
+				A86C08ACF0393797F1BA963A /* InjectionFixtures */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -425,6 +431,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				5ACC71E7E277C8A3AD9B2E9D /* EvalCorpus in Resources */,
+				9BA6170E65B3B2D18EBBBDCD /* InjectionFixtures in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -471,6 +478,7 @@
 				641BCE31284BB6665F3A4F97 /* EmbeddingSmokeTests.swift in Sources */,
 				ED65B8A8924BAEF300DCC276 /* EngineHostTests.swift in Sources */,
 				648C339216AA5FD0FE1CFB20 /* EnrichmentCoordinatorTests.swift in Sources */,
+				9E0AB6043102BF6CB939267F /* InjectionGateTests.swift in Sources */,
 				BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */,
 				705B1602A1D4F9F7BCE75F76 /* OfflineGateTests.swift in Sources */,
 			);
