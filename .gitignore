@@ -16,3 +16,6 @@ DerivedData/
 *.xcuserdatad/
 MyNotebook/MyNotebook.xcodeproj/xcuserdata/
 MyNotebook/MyNotebook.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Release build artifacts (dmg, archive, export)
+MyNotebook/.release/
