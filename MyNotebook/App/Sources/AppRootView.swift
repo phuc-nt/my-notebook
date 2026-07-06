@@ -191,6 +191,13 @@ struct NotebookDetailView: View {
         .task(id: engineHost.loadedModelID) {
             // On open + whenever a model becomes ready, resume/refresh enrichment.
             coordinator?.enqueueResumable(notebook)
+            // Rebuild the chat VM so it picks up the now-ready engine/embedder. Without this a
+            // ChatViewModel built while the engine was nil keeps hasModel==false forever — the send
+            // button stays disabled and the "Cần cài mô hình AI" prompt never clears after install.
+            if let current = selectedSession {
+                await chatModel?.cancelActiveTurn()
+                bind(to: current)
+            }
         }
         .onDisappear {
             // Switching notebooks tears this view down (parent .id rebuild). Cancel any in-flight
