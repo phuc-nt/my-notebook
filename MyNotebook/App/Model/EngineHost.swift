@@ -11,6 +11,7 @@ public final class EngineHost {
     public enum State: Equatable {
         case idle                    // nothing loaded
         case loading(String)         // status message
+        case downloading(String, Double)  // status + 0...1 progress
         case ready(modelID: String)  // chat engine ready
         case failed(String)          // error message (VN)
     }
@@ -60,9 +61,19 @@ public final class EngineHost {
         // Cancel any in-flight enrichment before swapping engines (RAM-guard + stale-write safety).
         if engine != nil { await beforeReload?() }
 
-        state = .loading("Đang tải \(entry.displayName)…")
+        // Disk-space precheck: need ~1.2× the model size free.
+        if let free = Self.freeDiskBytes(), free < Int64(entry.sizeGB * 1.2 * 1_000_000_000) {
+            state = .failed("Không đủ dung lượng đĩa cho mô hình (\(String(format: "%.1f", entry.sizeGB))GB).")
+            return
+        }
+
+        state = .downloading("Đang tải \(entry.displayName)…", 0)
         do {
-            let eng = try await MLXTextEngine(entry: entry, contextWindow: 8192)
+            let eng = try await MLXTextEngine(entry: entry, contextWindow: 8192, onProgress: { [weak self] p in
+                Task { @MainActor in
+                    if let self, case .downloading = self.state { self.state = .downloading("Đang tải \(entry.displayName)…", p) }
+                }
+            })
             state = .loading("Đang tải bộ nhúng…")
             let emb = try await MLXEmbeddingProvider.loadDefaultVietnamese()
             self.engine = eng
@@ -76,6 +87,14 @@ public final class EngineHost {
 
     /// Whether a chat engine is ready.
     public var isReady: Bool { if case .ready = state { return true }; return false }
+
+    /// Free space on the app-support volume, for the download disk precheck.
+    static func freeDiskBytes() -> Int64? {
+        let url = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                appropriateFor: nil, create: false)) ?? URL.temporaryDirectory
+        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
 
     /// Test seam: inject a (possibly fake) engine + real embedder without downloading a chat model.
     public func loadForTest(engine: any TextEngine, embedder: MLXEmbeddingProvider) async throws {

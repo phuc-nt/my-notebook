@@ -26,6 +26,7 @@
 		3FEE7692498EE8B43929BA38 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C30A1F0C6A283FC148A4D48 /* AppRootView.swift */; };
 		4656C2938148942A3EB2D96F /* ArtifactRenderers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E987B20BD4BFFA65C02CACAB /* ArtifactRenderers.swift */; };
 		57144B436725BF578F981A53 /* ArtifactsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02731D05C96D90FA7BF221BA /* ArtifactsViewModel.swift */; };
+		57C5B737454D2B394871CE2C /* PerfBaselineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 854C50082ABA766143906A66 /* PerfBaselineTests.swift */; };
 		58E06FAF77D8ED5F8A23B8F0 /* SourceReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BE9C82B6BC276AEC7B4BCD6 /* SourceReaderView.swift */; };
 		5ACC71E7E277C8A3AD9B2E9D /* EvalCorpus in Resources */ = {isa = PBXBuildFile; fileRef = 97409538235B350930357865 /* EvalCorpus */; };
 		5B436CD4957F12C2CA87D2C9 /* MyNotebookApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8117FD4ED970657F3B262 /* MyNotebookApp.swift */; };
@@ -102,6 +103,7 @@
 		6B3A81C9852DBFB4CCC3BCA6 /* ChatViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewModel.swift; sourceTree = "<group>"; };
 		73966CB095803457AC329F85 /* EngineHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineHost.swift; sourceTree = "<group>"; };
 		7A7F31C8F33CDE53E5ED31CA /* AddSourceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddSourceSheet.swift; sourceTree = "<group>"; };
+		854C50082ABA766143906A66 /* PerfBaselineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfBaselineTests.swift; sourceTree = "<group>"; };
 		89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLXInferenceSmokeTests.swift; sourceTree = "<group>"; };
 		8BE9C82B6BC276AEC7B4BCD6 /* SourceReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceReaderView.swift; sourceTree = "<group>"; };
 		8C4FD981E401BD564225C549 /* ArtifactKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ArtifactKit; path = Packages/ArtifactKit; sourceTree = SOURCE_ROOT; };
@@ -188,6 +190,7 @@
 				B63E7D41F7D99B517E027572 /* InjectionGateTests.swift */,
 				89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */,
 				D30BC583E5388C7834AB26B5 /* OfflineGateTests.swift */,
+				854C50082ABA766143906A66 /* PerfBaselineTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -481,6 +484,7 @@
 				9E0AB6043102BF6CB939267F /* InjectionGateTests.swift in Sources */,
 				BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */,
 				705B1602A1D4F9F7BCE75F76 /* OfflineGateTests.swift in Sources */,
+				57C5B737454D2B394871CE2C /* PerfBaselineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

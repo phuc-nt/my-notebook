@@ -19,16 +19,26 @@ public actor MLXTextEngine: TextEngine {
     public nonisolated let contextWindow: Int
 
     /// Load a model by its `LLMRegistry` configuration via the default HF downloader.
-    public init(configuration: ModelConfiguration, contextWindow: Int = 8192) async throws {
-        let container = try await #huggingFaceLoadModelContainer(configuration: configuration)
+    /// `onProgress` receives 0...1 download progress (first run only; cached loads jump to 1).
+    public init(configuration: ModelConfiguration, contextWindow: Int = 8192,
+                onProgress: (@Sendable (Double) -> Void)? = nil) async throws {
+        let container: ModelContainer
+        if let onProgress {
+            container = try await #huggingFaceLoadModelContainer(configuration: configuration) { progress in
+                onProgress(progress.fractionCompleted)
+            }
+        } else {
+            container = try await #huggingFaceLoadModelContainer(configuration: configuration)
+        }
         self.container = container
         self.contextWindow = contextWindow
     }
 
     /// Load from a catalog entry (callers/tests use this — no MLX types leak out of LLMKit).
-    public init(entry: ModelEntry, contextWindow: Int = 8192) async throws {
+    public init(entry: ModelEntry, contextWindow: Int = 8192,
+                onProgress: (@Sendable (Double) -> Void)? = nil) async throws {
         let config = ModelConfiguration(id: entry.hfRepo, revision: entry.revision)
-        try await self.init(configuration: config, contextWindow: contextWindow)
+        try await self.init(configuration: config, contextWindow: contextWindow, onProgress: onProgress)
     }
 
     public nonisolated func stream(_ prompt: Prompt) -> AsyncThrowingStream<String, Error> {

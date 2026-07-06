@@ -18,6 +18,11 @@ struct ModelSetupView: View {
             switch host.state {
             case .loading(let msg):
                 ProgressView(msg)
+            case .downloading(let msg, let p):
+                VStack(spacing: 6) {
+                    ProgressView(value: p) { Text(msg) }
+                    Text("\(Int(p * 100))%").font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: 300)
             case .ready:
                 Label("Đã sẵn sàng", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 Button("Bắt đầu") { onReady() }.buttonStyle(.borderedProminent)
