@@ -100,13 +100,24 @@ struct ChatView: View {
 struct MessageBubble: View {
     let message: ChatMessage
     let onTapCitation: (Int) -> Void
+    /// Opt-in offline math/table renderer. Default on; Settings can disable. Only kicks in for
+    /// assistant answers that actually contain math/tables — plain prose stays on the native
+    /// renderer (which has tappable inline citations the WebView doesn't).
+    @AppStorage("useWebMathRenderer") private var useWebMathRenderer = true
+    @State private var webHeight: CGFloat = 1
 
     var body: some View {
         HStack {
             if message.role == .user { Spacer(minLength: 40) }
             Group {
                 if message.role == .assistant {
-                    AnswerView(answer: message.text, onTapCitation: onTapCitation)
+                    if useWebMathRenderer && Self.needsRichRender(message.text) {
+                        MathMarkdownWebView(markdown: message.text, height: $webHeight)
+                            .frame(height: webHeight)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        AnswerView(answer: message.text, onTapCitation: onTapCitation)
+                    }
                 } else {
                     Text(message.text)
                 }
@@ -116,6 +127,26 @@ struct MessageBubble: View {
             .clipShape(RoundedRectangle(cornerRadius: 12))
             if message.role == .assistant { Spacer(minLength: 40) }
         }
+    }
+
+    /// Cheap pre-scan: only pay the WKWebView cost (which loses inline tappable citations) for
+    /// answers that really contain LaTeX or a GFM table. Conservative to avoid stealing citation
+    /// tap-through from plain prose that merely contains a `$` or a stray `|`:
+    ///  - math: a `$` with a matching closing `$` on the same line (paired), or any `$$`.
+    ///  - table: a delimiter row like `|---|---|` (the GFM table signature), not just any pipe.
+    static func needsRichRender(_ text: String) -> Bool {
+        for line in text.split(separator: "\n") {
+            if line.contains("$$") { return true }
+            // paired inline math: at least two `$` on the line.
+            if line.filter({ $0 == "$" }).count >= 2 { return true }
+            // GFM table delimiter row: pipes + dashes only (e.g. |---|:--:|).
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.contains("|") && trimmed.contains("-") &&
+               trimmed.allSatisfy({ "|-: ".contains($0) }) && trimmed.count >= 3 {
+                return true
+            }
+        }
+        return false
     }
 
     private var bubbleBackground: Color {

@@ -43,6 +43,9 @@ targets:
       - path: App/Settings
       - path: App/Onboarding
       - path: App/Resources
+        excludes: ["WebRenderer"]
+      - path: App/Resources/WebRenderer
+        type: folder   # bundle the offline math renderer verbatim (html/js/css/fonts)
     dependencies:
       - package: NotebookCore
       - package: IngestKit
@@ -67,6 +70,9 @@ targets:
       - path: App/Settings
       - path: App/Onboarding
       - path: App/Resources
+        excludes: ["WebRenderer"]
+      - path: App/Resources/WebRenderer
+        type: folder   # bundle the offline math renderer verbatim (html/js/css/fonts)
     dependencies:
       - package: NotebookCore
       - package: IngestKit

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Offline-only, XSS-hardened. default-src 'none' blocks everything; script-src 'self' (NO
+     'unsafe-inline') means injected inline event handlers (<svg onload>, <img onerror>) CANNOT
+     execute. style-src needs 'unsafe-inline' for the styles KaTeX injects. connect-src 'none'
+     blocks any fetch/XHR/WebSocket from injected content — the no-network guarantee. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="katex.min.css">
+<script src="marked.min.js"></script>
+<script src="purify.min.js"></script>
+<script src="katex.min.js"></script>
+<script src="auto-render.min.js"></script>
+<script src="render.js"></script>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: -apple-system-body; margin: 0; padding: 8px; word-wrap: break-word; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid color-mix(in srgb, currentColor 25%, transparent); padding: 4px 8px; }
+  code { font-family: ui-monospace, monospace; }
+  pre { overflow-x: auto; padding: 8px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="content"></div>
+</body>
+</html>

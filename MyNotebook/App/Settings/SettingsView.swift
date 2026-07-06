@@ -13,6 +13,7 @@ struct SettingsView: View {
     @State private var showWipeConfirm = false
     @State private var showRelaunchNotice = false
     @State private var busy = false
+    @AppStorage("useWebMathRenderer") private var useWebMathRenderer = true
 
     var body: some View {
         Form {
@@ -26,6 +27,12 @@ struct SettingsView: View {
                 } label: { Label("Khôi phục từ bản sao lưu…", systemImage: "arrow.down.doc") }
                     .disabled(busy)
                 Text("Khôi phục sẽ áp dụng khi khởi động lại ứng dụng; dữ liệu hiện tại được giữ an toàn.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Hiển thị") {
+                Toggle("Hiển thị công thức toán & bảng", isOn: $useWebMathRenderer)
+                Text("Dùng bộ hiển thị ngoại tuyến cho công thức LaTeX và bảng. Tắt để dùng bản chữ đơn giản.")
                     .font(.caption).foregroundStyle(.secondary)
             }
 
