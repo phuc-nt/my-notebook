@@ -75,13 +75,19 @@
     "Chào mừng đến MyNotebook" : {
 
     },
+    "Chép sang… (%lld)" : {
+
+    },
+    "Chọn" : {
+
+    },
     "Chọn hoặc tạo một sổ tay để bắt đầu." : {
 
     },
     "Chọn một sổ tay" : {
 
     },
-    "Chọn tệp (PDF, DOCX, TXT, ảnh)" : {
+    "Chọn tệp (PDF, Word, PowerPoint, Excel, CSV, RTF, Markdown, TXT, ảnh)" : {
 
     },
     "Chọn tệp, dán liên kết web, hoặc dán văn bản. Nội dung sẽ được lập chỉ mục để hỏi đáp." : {
@@ -99,7 +105,16 @@
     "Chuyển trò chuyện" : {
 
     },
+    "Có nguồn đang xử lý — chờ xong để chép." : {
+
+    },
     "Có thể cài" : {
+
+    },
+    "Đã dùng làm nguồn" : {
+
+    },
+    "Đã lưu ghi chú: %@" : {
 
     },
     "Đã sẵn sàng" : {
@@ -167,10 +182,19 @@
     "Dùng bộ hiển thị ngoại tuyến cho công thức LaTeX và bảng. Tắt để dùng bản chữ đơn giản." : {
 
     },
+    "Dùng làm nguồn" : {
+
+    },
     "Dung lượng" : {
 
     },
     "Dùng nút Tạo phía trên để sinh tài liệu học tập." : {
+
+    },
+    "Ghi chú" : {
+
+    },
+    "Ghi chú mới" : {
 
     },
     "Gửi yêu cầu ra Internet tới địa chỉ này?" : {
@@ -209,6 +233,9 @@
     "Không có thẻ nào." : {
 
     },
+    "Không tìm thấy" : {
+
+    },
     "Lỗi đọc dữ liệu" : {
 
     },
@@ -219,6 +246,9 @@
 
     },
     "Lưu" : {
+
+    },
+    "Lưu vào ghi chú" : {
 
     },
     "Mô hình" : {
@@ -234,6 +264,9 @@
 
     },
     "Nhập câu hỏi…" : {
+
+    },
+    "Nội dung ghi chú sẽ được lập chỉ mục để hỏi đáp. Sửa ghi chú sau đó KHÔNG tự cập nhật nguồn." : {
 
     },
     "Q: %@" : {
@@ -263,6 +296,12 @@
     "Tạo sổ tay đầu tiên" : {
 
     },
+    "Tất cả trò chuyện" : {
+
+    },
+    "Tất cả trò chuyện…" : {
+
+    },
     "Tên" : {
 
     },
@@ -287,10 +326,22 @@
     "Thử lại" : {
 
     },
+    "Thử từ khoá khác." : {
+
+    },
     "Tiếp" : {
 
     },
+    "Tiêu đề" : {
+
+    },
     "Tiêu đề (tuỳ chọn)" : {
+
+    },
+    "Tìm nguồn…" : {
+
+    },
+    "Tìm trò chuyện hoặc nội dung" : {
 
     },
     "Trò chuyện" : {
@@ -315,6 +366,18 @@
 
     },
     "Xoá" : {
+
+    },
+    "Xoá (%lld)" : {
+
+    },
+    "Xoá %lld nguồn đã chọn? Không thể hoàn tác." : {
+
+    },
+    "Xoá ghi chú" : {
+
+    },
+    "Xoá ghi chú này? Không thể hoàn tác." : {
 
     },
     "Xoá sổ tay" : {

@@ -119,7 +119,10 @@ struct AddSourceContent: View {
     }
 
     private func addFile(_ url: URL) async {
-        busy = true; defer { busy = false }
+        busy = true
+        // Clear BOTH on every exit (code review HIGH): a throw mid-OCR left the progress line
+        // stuck forever; a straggler onPage hop could also repaint after the success reset.
+        defer { busy = false; ocrProgress = nil }
         let needsAccess = url.startAccessingSecurityScopedResource()
         defer { if needsAccess { url.stopAccessingSecurityScopedResource() } }
         do {
@@ -141,7 +144,6 @@ struct AddSourceContent: View {
                 let r = try PDFTextExtractor().extractSmart(at: url, onPage: { done, total in
                     Task { @MainActor in ocrProgress = "Đang OCR trang \(done)/\(total)…" }
                 })
-                await MainActor.run { ocrProgress = nil }
                 return (r.document, .pdf)
             case "docx":
                 return (try DocxExtractor().extract(at: url), .docx)

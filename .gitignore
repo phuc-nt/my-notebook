@@ -19,3 +19,6 @@ MyNotebook/MyNotebook.xcodeproj/project.xcworkspace/xcuserdata/
 
 # Release build artifacts (dmg, archive, export)
 MyNotebook/.release/
+
+# hook logs
+.claude/hooks/.logs/

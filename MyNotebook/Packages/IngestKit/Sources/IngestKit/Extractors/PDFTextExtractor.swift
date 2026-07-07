@@ -79,20 +79,25 @@ public struct PDFTextExtractor: Sendable {
         var pieces: [String] = []
         var ocrCount = 0
         for i in 0..<pdf.pageCount {
-            guard let page = pdf.page(at: i) else { continue }
-            let layer = page.string ?? ""
-            if Self.pageNeedsOCR(layer) {
-                onPage?(i + 1, pdf.pageCount)
-                if let cg = Self.render(page: page) {
-                    let recognized = (try? ocr.recognize(cgImage: cg)) ?? ""
-                    // Keep whichever is non-empty; OCR wins over a garbage layer.
-                    pieces.append(recognized.isEmpty ? layer : recognized)
-                    ocrCount += 1
+            // Per-page autorelease pool (code review HIGH): the loop is synchronous — without a
+            // drain, up to 200 rendered page bitmaps (8-30MB each) accumulate before any pool
+            // empties → jetsam on iOS.
+            autoreleasepool {
+                guard let page = pdf.page(at: i) else { return }
+                let layer = page.string ?? ""
+                if Self.pageNeedsOCR(layer) {
+                    onPage?(i + 1, pdf.pageCount)
+                    if let cg = Self.render(page: page) {
+                        let recognized = (try? ocr.recognize(cgImage: cg)) ?? ""
+                        // Keep whichever is non-empty; OCR wins over a garbage layer.
+                        pieces.append(recognized.isEmpty ? layer : recognized)
+                        ocrCount += 1
+                    } else {
+                        pieces.append(layer)
+                    }
                 } else {
                     pieces.append(layer)
                 }
-            } else {
-                pieces.append(layer)
             }
         }
         let text = PlainTextExtractor.normalize(pieces.joined(separator: "\n\n"))

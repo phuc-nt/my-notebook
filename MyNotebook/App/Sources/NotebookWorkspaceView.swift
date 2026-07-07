@@ -326,8 +326,13 @@ extension NotebookWorkspaceView {
             do {
                 let n = try await svc.copy(sourceIDs: ids, toNotebook: targetID)
                 copyStatus = "Đã chép \(n) nguồn."
+            } catch let e as SourceCopyService.CopyError {
+                switch e {
+                case .sourceBusy(let title): copyStatus = "Không chép được: '\(title)' đang xử lý."
+                case .notFound: copyStatus = "Không tìm thấy sổ tay đích."
+                }
             } catch {
-                copyStatus = "Không chép được: có nguồn đang xử lý."
+                copyStatus = "Không chép được: \(error.localizedDescription)"
             }
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             copyStatus = nil

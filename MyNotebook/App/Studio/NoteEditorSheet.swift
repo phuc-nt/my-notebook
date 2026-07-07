@@ -81,12 +81,10 @@ struct NoteEditorSheet: View {
         do {
             let doc = try PlainTextExtractor().extract(note.markdown, title: note.title)
             let ingestor = SourceIngestor(context: context, hasModelTokenizer: false)
-            try ingestor.ingest(doc, kind: .text, into: notebook)
-            // Find the just-ingested source (newest with our title) to record the link.
-            if let created = notebook.sources.sorted(by: { $0.addedAt > $1.addedAt })
-                .first(where: { $0.title == note.title }) {
-                note.convertedSourceID = created.id
-            }
+            // Use the ingest's RETURNED source (code review: re-finding by title linked the
+            // wrong source when titles collide and broke the re-convert guard).
+            let created = try ingestor.ingest(doc, kind: .text, into: notebook)
+            note.convertedSourceID = created.id
             note.updatedAt = .now
             try? context.save()
             status = "Đã tạo nguồn từ ghi chú."

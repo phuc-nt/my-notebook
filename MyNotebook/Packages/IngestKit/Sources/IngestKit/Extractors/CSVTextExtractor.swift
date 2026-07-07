@@ -60,7 +60,11 @@ public struct CSVTextExtractor: Sendable {
 
     /// Count candidate delimiters on the first non-empty line (outside quotes).
     static func sniffDelimiter(_ text: String) -> Character {
-        guard let first = text.split(separator: "\n").first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return "," }
+        // split on ANY newline grapheme (code review: "\r\n" is ONE Character — splitting on
+        // "\n" made the "first line" of every CRLF Excel file the WHOLE file, letting body
+        // prose out-vote the header's delimiter).
+        guard let first = text.split(whereSeparator: \.isNewline)
+            .first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else { return "," }
         var counts: [Character: Int] = [",": 0, ";": 0, "\t": 0]
         var inQuotes = false
         for ch in first {
@@ -90,8 +94,8 @@ public struct CSVTextExtractor: Sendable {
                 switch ch {
                 case "\"": inQuotes = true
                 case delimiter: row.append(field); field = ""
-                case "\n", "\r\n": row.append(field); field = ""; rows.append(row); row = []
-                case "\r": break
+                case "\n", "\r\n", "\r":   // \r alone = classic-Mac line ending — still a row end
+                    row.append(field); field = ""; rows.append(row); row = []
                 default: field.append(ch)
                 }
             }

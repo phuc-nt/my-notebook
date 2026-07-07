@@ -104,7 +104,7 @@ public struct XlsxExtractor: Sendable {
                     value = OOXMLArchive.matches(in: c, pattern: "<t[^>]*>(.*?)</t>", groups: 1)
                         .map { HTMLTextExtractor.decodeEntities($0[0]) }.joined()
                 } else if let v = OOXMLArchive.matches(in: c, pattern: "<v>(.*?)</v>", groups: 1).first?[0] {
-                    if type == "s", let idx = Int(v), idx < shared.count {
+                    if type == "s", let idx = Int(v), idx >= 0, idx < shared.count {
                         value = shared[idx]
                     } else {
                         value = HTMLTextExtractor.decodeEntities(v)   // number / cached formula value
