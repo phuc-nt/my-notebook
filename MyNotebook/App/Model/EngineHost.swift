@@ -37,7 +37,10 @@ public final class EngineHost {
     private let lifecycle = EngineLifecycle()
     public var capabilities: DeviceCapabilities { lifecycle.capabilities }
 
-    public init() {}
+    public init() {
+        // Cap MLX's GPU buffer cache so it doesn't grow unbounded on RAM-limited iOS devices.
+        MLXRuntime.setCacheLimit(mb: 512)
+    }
 
     /// The device's recommended default chat model.
     public var recommendedModel: ModelEntry { lifecycle.defaultLLM() }
@@ -77,6 +80,12 @@ public final class EngineHost {
             self.embedder = nil
             self.loadedModelID = nil
             state = .idle
+            // CRITICAL on iOS: dropping the Swift refs does NOT return MLX's GPU buffer cache to
+            // the OS — the old model's Metal buffers stay resident, so loading the next model
+            // co-resides two models and jetsams the app (the "đổi sang crash" on the 8GB iPad).
+            // Explicitly release the cache, then let the allocator settle before loading.
+            MLXRuntime.releaseGPUCache()
+            try? await Task.sleep(for: .milliseconds(300))
         }
 
         // Disk-space precheck: need ~1.2× the model size free.
