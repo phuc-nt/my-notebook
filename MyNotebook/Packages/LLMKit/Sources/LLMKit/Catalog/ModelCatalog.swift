@@ -52,15 +52,19 @@ public enum ModelCatalog {
         ModelEntry(id: "qwen3-1.7b-4bit", displayName: "Qwen3 1.7B (nhỏ, cho iPhone)",
                    hfRepo: "mlx-community/Qwen3-1.7B-4bit", revision: "main",
                    role: .llm, sizeGB: 1.0, minRAMGB: 6, tier: .iphone),
+        // minRAMGB tuned for Apple Silicon unified memory (efficient): ~2× the 4-bit weight
+        // size + headroom for KV cache, the e5 embedder, and the OS. The earlier 8/16/32 values
+        // were Mac-desktop-conservative and wrongly blocked an 8GB iPad Pro M4 from Gemma E2B /
+        // Qwen 4B, which it runs comfortably. The 0.6 RAM-budget fraction is the real ceiling.
         ModelEntry(id: "gemma4-e2b-4bit", displayName: "Gemma 4 E2B (cân bằng)",
                    hfRepo: "mlx-community/gemma-4-e2b-it-4bit", revision: "main",
-                   role: .llm, sizeGB: 1.6, minRAMGB: 8, tier: .mac),
+                   role: .llm, sizeGB: 1.6, minRAMGB: 6, tier: .iphone),
         ModelEntry(id: "qwen3-4b-4bit", displayName: "Qwen3 4B (chất lượng cao)",
                    hfRepo: "mlx-community/Qwen3-4B-4bit", revision: "main",
-                   role: .llm, sizeGB: 2.3, minRAMGB: 16, tier: .mac),
+                   role: .llm, sizeGB: 2.3, minRAMGB: 8, tier: .ipad),
         ModelEntry(id: "qwen3-8b-4bit", displayName: "Qwen3 8B (mạnh nhất)",
                    hfRepo: "mlx-community/Qwen3-8B-4bit", revision: "main",
-                   role: .llm, sizeGB: 4.5, minRAMGB: 32, tier: .mac),
+                   role: .llm, sizeGB: 4.5, minRAMGB: 16, tier: .mac),
     ]
 
     /// Embedder shipped alongside the chat model (installed as one bundle in onboarding).

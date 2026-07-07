@@ -25,10 +25,12 @@ final class ModelManagerGateTests: XCTestCase {
 
     func testLifecycleAdmitsGreysOutTooBigModels() {
         let host = EngineHost()
-        // This machine (M4 16GB): 8B needs 32GB -> must NOT admit; the smallest (1.7B) must admit.
+        // The smallest model always admits on any Apple Silicon Mac.
         let small = ModelCatalog.llms.first { $0.id == "qwen3-1.7b-4bit" }!
-        let huge = ModelCatalog.llms.first { $0.id == "qwen3-8b-4bit" }!
         XCTAssertTrue(host.lifecycleAdmits(small))
-        XCTAssertFalse(host.lifecycleAdmits(huge), "32GB-min model admitted on a 16GB machine")
+        // A fabricated model far exceeding this machine's RAM must be rejected (the guard works).
+        let overSized = ModelEntry(id: "x", displayName: "X", hfRepo: "a/b", revision: "main",
+                                   role: .llm, sizeGB: 999, minRAMGB: 999, tier: .mac)
+        XCTAssertFalse(host.lifecycleAdmits(overSized), "over-RAM model admitted")
     }
 }

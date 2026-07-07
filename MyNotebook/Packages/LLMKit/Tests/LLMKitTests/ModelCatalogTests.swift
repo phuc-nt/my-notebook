@@ -4,9 +4,10 @@ import Testing
 
 struct ModelCatalogTests {
     @Test func defaultLLMScalesWithRAM() {
-        #expect(ModelCatalog.defaultLLM(forRAMGB: 6).id == "qwen3-1.7b-4bit")
-        #expect(ModelCatalog.defaultLLM(forRAMGB: 8).id == "gemma4-e2b-4bit")
-        #expect(ModelCatalog.defaultLLM(forRAMGB: 16).id == "qwen3-4b-4bit")
+        // defaultLLM = largest model the RAM tier affords (Apple-Silicon-tuned minRAMGB).
+        #expect(ModelCatalog.defaultLLM(forRAMGB: 6).id == "qwen3-1.7b-4bit")   // 6GB: only 1.7B
+        #expect(ModelCatalog.defaultLLM(forRAMGB: 8).id == "qwen3-4b-4bit")     // 8GB iPad M4: 4B
+        #expect(ModelCatalog.defaultLLM(forRAMGB: 16).id == "qwen3-8b-4bit")    // 16GB: 8B
         #expect(ModelCatalog.defaultLLM(forRAMGB: 64).id == "qwen3-8b-4bit")
     }
 

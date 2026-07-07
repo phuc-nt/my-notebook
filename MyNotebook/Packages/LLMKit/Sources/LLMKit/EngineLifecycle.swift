@@ -10,10 +10,12 @@ public struct DeviceCapabilities: Sendable {
         self.isAppleSilicon = isAppleSilicon
     }
 
-    /// Read from the host. RAM rounds down to whole GB.
+    /// Read from the host. RAM rounds to the NEAREST whole GB — `physicalMemory` on iOS reports
+    /// slightly under the marketed size (an 8GB iPad returns ~7.7GB), so flooring wrongly demoted
+    /// an 8GB device to "7GB" and blocked models that fit. Nearest-rounding restores the true tier.
     public static func current() -> DeviceCapabilities {
         let bytes = ProcessInfo.processInfo.physicalMemory
-        let gb = Int(bytes / (1024 * 1024 * 1024))
+        let gb = Int((Double(bytes) / (1024 * 1024 * 1024)).rounded())
         #if arch(arm64)
         let silicon = true
         #else
