@@ -40,7 +40,7 @@ struct AddSourceContent: View {
             case .file:
                 Button {
                     showFileImporter = true
-                } label: { Label("Chọn tệp (PDF, DOCX, TXT, ảnh)", systemImage: "doc.badge.plus") }
+                } label: { Label("Chọn tệp (PDF, Word, Excel-CSV, RTF, Markdown, TXT, ảnh)", systemImage: "doc.badge.plus") }
                     .buttonStyle(.bordered)
             case .url:
                 TextField("https://…", text: $urlText).textFieldStyle(.roundedBorder)
@@ -66,6 +66,8 @@ struct AddSourceContent: View {
         }
         .fileImporter(isPresented: $showFileImporter,
                       allowedContentTypes: [.pdf, .plainText, .image,
+                                            .commaSeparatedText, .tabSeparatedText, .rtf,
+                                            UTType(filenameExtension: "md") ?? .plainText,
                                             UTType(filenameExtension: "docx") ?? .data],
                       allowsMultipleSelection: false) { result in
             if case let .success(urls) = result, let url = urls.first {
@@ -141,6 +143,13 @@ struct AddSourceContent: View {
                 return (r.document, .pdf)
             case "docx":
                 return (try DocxExtractor().extract(at: url), .docx)
+            case "rtf":
+                return (try RTFTextExtractor().extract(at: url), .text)
+            case "csv", "tsv":
+                return (try CSVTextExtractor().extract(at: url), .text)
+            case "md", "markdown":
+                // Raw markdown reads fine for the LLM — route as text (title from filename).
+                return (try PlainTextExtractor().extractFile(at: url), .text)
             case "png", "jpg", "jpeg", "heic", "tiff":
                 return (try VisionOCRExtractor().extractImage(at: url), .image)
             default:
