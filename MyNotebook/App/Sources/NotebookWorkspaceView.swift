@@ -275,6 +275,15 @@ struct NotebookWorkspaceView: View {
     }
 
     private func newSession() {
+        // If the current session is already empty, reuse it instead of spawning duplicate blank
+        // sessions (which looked like "nút không hoạt động" — a new empty session is visually
+        // identical to the empty one you were on).
+        if let sel = selectedSession, sel.messages.isEmpty {
+            // Bump it to the top of the recency list so it's clearly "the fresh one".
+            sel.updatedAt = .now
+            try? context.save()
+            return
+        }
         let s = makeSession()
         switchToSession(s)
     }

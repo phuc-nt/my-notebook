@@ -40,9 +40,23 @@ struct AnswerView: View {
     let onTapCitation: (Int) -> Void
 
     var body: some View {
+        let segs = AnswerTextRenderer.segments(answer)
+        let hasCitation = segs.contains { if case .citation = $0 { return true }; return false }
+        if !hasCitation {
+            // Fast path: no inline badges → a single Text wraps perfectly (SwiftUI handles it),
+            // avoiding the flow layout that could clip long paragraphs.
+            Text(markdownInline(answer))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+        } else {
+            wrapped(segs)
+        }
+    }
+
+    private func wrapped(_ segs: [AnswerTextRenderer.Segment]) -> some View {
         // Compose a flow of Text runs; citations are rendered as small tappable badges inline via
         // a wrapping layout. SwiftUI `Text` interpolation keeps everything inert (no HTML).
-        WrappingHStack(AnswerTextRenderer.segments(answer)) { seg in
+        WrappingHStack(segs) { seg in
             switch seg {
             case .text(let t):
                 Text(markdownInline(t))
@@ -94,9 +108,12 @@ struct FlowLayout: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
+        // Propose the container width to each subview so a long Text WRAPS internally instead of
+        // measuring as one endless line (which overflowed the chat bubble and clipped text).
+        let cap = ProposedViewSize(width: maxWidth == .infinity ? nil : maxWidth, height: nil)
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0
         for sv in subviews {
-            let size = sv.sizeThatFits(.unspecified)
+            let size = sv.sizeThatFits(cap)
             if x + size.width > maxWidth, x > 0 {
                 x = 0; y += rowHeight + spacing; rowHeight = 0
             }
@@ -108,13 +125,14 @@ struct FlowLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let maxWidth = bounds.width
+        let cap = ProposedViewSize(width: maxWidth, height: nil)
         var x: CGFloat = bounds.minX, y: CGFloat = bounds.minY, rowHeight: CGFloat = 0
         for sv in subviews {
-            let size = sv.sizeThatFits(.unspecified)
+            let size = sv.sizeThatFits(cap)
             if x + size.width > bounds.minX + maxWidth, x > bounds.minX {
                 x = bounds.minX; y += rowHeight + spacing; rowHeight = 0
             }
-            sv.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+            sv.place(at: CGPoint(x: x, y: y), proposal: cap)
             x += size.width + spacing
             rowHeight = max(rowHeight, size.height)
         }
