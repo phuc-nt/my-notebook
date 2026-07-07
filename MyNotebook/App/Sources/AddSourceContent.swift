@@ -26,6 +26,7 @@ struct AddSourceContent: View {
     @State private var pasteTitle = ""
     @State private var showConsent = false
     @State private var busy = false
+    @State private var ocrProgress: String?
     @State private var error: String?
     @State private var showFileImporter = false
 
@@ -50,6 +51,9 @@ struct AddSourceContent: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.3)))
             }
 
+            if let ocrProgress { 
+                HStack(spacing: 6) { ProgressView().controlSize(.small); Text(ocrProgress).font(.caption) }
+            }
             if let error { Text(error).font(.caption).foregroundStyle(.red) }
 
             HStack {
@@ -128,12 +132,12 @@ struct AddSourceContent: View {
         return try await Task.detached(priority: .userInitiated) {
             switch ext {
             case "pdf":
-                let r = try PDFTextExtractor().extract(at: url)
-                if r.textLayerQuality < 0.5 {
-                    // Scanned → OCR each page is heavy; MVP: OCR the doc via Vision on the PDF
-                    // pages is not wired here — fall back to whatever text layer exists, flag low.
-                    return (r.document, .pdf)
-                }
+                // Per-page smart extraction: pages with an empty/garbage/VN-mojibake text layer
+                // are OCR'd (Vision, VN configured); healthy pages keep the fast text-layer path.
+                let r = try PDFTextExtractor().extractSmart(at: url, onPage: { done, total in
+                    Task { @MainActor in ocrProgress = "Đang OCR trang \(done)/\(total)…" }
+                })
+                await MainActor.run { ocrProgress = nil }
                 return (r.document, .pdf)
             case "docx":
                 return (try DocxExtractor().extract(at: url), .docx)
