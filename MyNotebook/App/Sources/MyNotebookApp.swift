@@ -59,6 +59,9 @@ struct RootContainerView: View {
                     engineHost.beforeReload = { await coord.cancelAll() }
                     coordinator = coord
                 }
+                // Auto-load the last model if it's already downloaded, so returning users don't see
+                // "Cần cài mô hình AI" every launch. No-op (stays idle) if nothing is cached.
+                await engineHost.autoloadLastModelIfCached()
             }
     }
 }

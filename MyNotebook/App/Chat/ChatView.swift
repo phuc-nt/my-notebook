@@ -82,7 +82,15 @@ struct ChatView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
             if !model.streamingAnswer.isEmpty {
-                Text(model.streamingAnswer).textSelection(.enabled)
+                // While streaming, show reasoning as a subtle "đang suy nghĩ" line until the answer
+                // body starts; then show the body. Never dump the raw <think> block.
+                let body = ReasoningSplitter.answerBody(model.streamingAnswer)
+                if body.isEmpty {
+                    Label("Đang suy nghĩ…", systemImage: "brain")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text(body).textSelection(.enabled)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,17 +138,35 @@ struct MessageBubble: View {
     @AppStorage("useWebMathRenderer") private var useWebMathRenderer = true
     @State private var webHeight: CGFloat = 1
 
+    @State private var showReasoning = false
+
     var body: some View {
         HStack {
             if message.role == .user { Spacer(minLength: 40) }
             Group {
                 if message.role == .assistant {
-                    if useWebMathRenderer && Self.needsRichRender(message.text) {
-                        MathMarkdownWebView(markdown: message.text, height: $webHeight)
-                            .frame(height: webHeight)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    } else {
-                        AnswerView(answer: message.text, onTapCitation: onTapCitation)
+                    let body = ReasoningSplitter.answerBody(message.text)
+                    let reasoning = ReasoningSplitter.reasoning(message.text)
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let reasoning {
+                            DisclosureGroup(isExpanded: $showReasoning) {
+                                Text(reasoning).font(.caption).foregroundStyle(.secondary)
+                                    .textSelection(.enabled)
+                            } label: {
+                                Label("Quá trình suy nghĩ", systemImage: "brain")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        if useWebMathRenderer && Self.needsRichRender(body) {
+                            MathMarkdownWebView(markdown: body, height: $webHeight)
+                                .frame(height: webHeight)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        } else if body.isEmpty {
+                            // Still streaming reasoning, no answer yet.
+                            Text("…").foregroundStyle(.secondary)
+                        } else {
+                            AnswerView(answer: body, onTapCitation: onTapCitation)
+                        }
                     }
                 } else {
                     Text(message.text)

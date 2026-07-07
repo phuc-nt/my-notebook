@@ -32,9 +32,11 @@ struct NotebookWorkspaceView: View {
     @State private var copyStatus: String?
     @State private var editingNote: Note?
     @State private var zone = 1   // 0 Nguồn | 1 Trò chuyện | 2 Tài liệu (compact tab selection)
-    /// Collapse state is PER-SCENE by design (shared across notebooks in a window, like NotebookLM).
-    @SceneStorage("workspace.showSources") private var showSources = true
-    @SceneStorage("workspace.showStudio") private var showStudio = true
+    /// Panels default HIDDEN to maximise chat space — user taps the toolbar toggles to open them
+    /// (per-scene @SceneStorage so a window remembers). On a size-class flip to compact (rotating
+    /// an iPad to portrait), both auto-hide.
+    @SceneStorage("workspace.showSources") private var showSources = false
+    @SceneStorage("workspace.showStudio") private var showStudio = false
     /// Monotonic token: each session switch/new/delete bumps it and only commits its `bind` if it
     /// is still the latest request (rapid taps can't leave the UI bound to a superseded session).
     @State private var sessionRequestSeq = 0
@@ -91,6 +93,11 @@ struct NotebookWorkspaceView: View {
             }
             artifactsModel = ArtifactsViewModel(context: context, notebook: notebook,
                                                 engine: engineHost.engine)
+        }
+        .onChange(of: hSize) { _, new in
+            // Rotating an iPad to portrait (regular→compact) auto-hides the side panels so chat
+            // isn't cramped; the compact layout uses tabs anyway.
+            if new == .compact { showSources = false; showStudio = false }
         }
         .onDisappear {
             // Switching notebooks tears this container down (parent .id rebuild). Cancel any
@@ -194,10 +201,11 @@ struct NotebookWorkspaceView: View {
                              if hSize == .regular { showSources = true } else { zone = 0 }
                              showAddSource = true
                          })
-                    // Rebuild ChatView when the session changes — its `@State var model` is
-                    // initialised ONCE, so without this the chat kept showing the previous
-                    // session's messages after "Trò chuyện mới" / switching.
-                    .id(selectedSession?.id)
+                    // Rebuild ChatView when the session OR the loaded model changes — its
+                    // `@State var model` is initialised once, so without this the chat kept the
+                    // previous session's messages after switching AND kept a stale nil-engine VM
+                    // after installing a model (showing "Cần cài mô hình AI" despite a ready model).
+                    .id("\(selectedSession?.id.uuidString ?? "none")-\(engineHost.loadedModelID ?? "no-model")")
             } else { ProgressView().task { ensureSession() } }
         }
     }

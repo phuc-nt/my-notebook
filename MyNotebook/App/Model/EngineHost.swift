@@ -86,10 +86,24 @@ public final class EngineHost {
             self.engine = eng
             self.embedder = emb
             self.loadedModelID = entry.id
+            UserDefaults.standard.set(entry.id, forKey: Self.lastModelKey)   // remember for autoload
             state = .ready(modelID: entry.id)
         } catch {
             state = .failed("Không tải được mô hình: \(error.localizedDescription)")
         }
+    }
+
+    private static let lastModelKey = "lastLoadedModelID"
+
+    /// On app launch, if a model was loaded before AND its files are already in the hub cache,
+    /// load it automatically so the user doesn't see "Cần cài mô hình AI" every time. If it isn't
+    /// cached (or download would be needed), stay idle — never auto-download without consent.
+    public func autoloadLastModelIfCached() async {
+        guard case .idle = state,
+              let id = UserDefaults.standard.string(forKey: Self.lastModelKey),
+              let entry = ModelCatalog.llms.first(where: { $0.id == id }),
+              MLXTextEngine.isCached(entry) else { return }
+        await load(entry)
     }
 
     /// Whether a chat engine is ready.

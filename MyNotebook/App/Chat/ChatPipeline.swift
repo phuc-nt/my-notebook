@@ -78,10 +78,12 @@ public struct ChatPipeline: Sendable {
             onChunk(chunk)
         }
 
-        // Parse + resolve citations against the offered targets. `citations` here is the unique
-        // "sources used" summary (deduped by marker number); the renderer uses CitationParser
-        // .markers(in:) separately to make each per-occurrence marker span tappable.
-        let parsed = CitationParser.parse(answer, targets: result.targets)
+        // Parse + resolve citations against the offered targets — but only over the ANSWER body,
+        // excluding any <think>…</think> reasoning block (Qwen3-class models emit one; markers or
+        // stray text inside it must not count). `citations` here is the unique "sources used"
+        // summary (deduped by marker number); the renderer uses CitationParser .markers(in:)
+        // separately to make each per-occurrence marker span tappable.
+        let parsed = CitationParser.parse(ReasoningSplitter.answerBody(answer), targets: result.targets)
         var seen = Set<Int>()
         var citations: [(number: Int, targetKind: CitationTargetKind, targetID: String)] = []
         for c in parsed.citations where !seen.contains(c.number) {

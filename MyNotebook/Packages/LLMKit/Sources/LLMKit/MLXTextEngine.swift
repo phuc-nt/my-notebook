@@ -41,6 +41,19 @@ public actor MLXTextEngine: TextEngine {
         try await self.init(configuration: config, contextWindow: contextWindow, onProgress: onProgress)
     }
 
+    /// Whether a model's weights are already in the local hub cache (so loading needs NO network).
+    /// swift-transformers stores snapshots under Documents/huggingface/models/<repo>. Used for
+    /// launch autoload — only auto-load an already-downloaded model, never trigger a silent fetch.
+    public static func isCached(_ entry: ModelEntry) -> Bool {
+        guard let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+                                                      appropriateFor: nil, create: false) else { return false }
+        let dir = docs.appendingPathComponent("huggingface/models/\(entry.hfRepo)", isDirectory: true)
+        // A real snapshot has weight files; an empty/half dir shouldn't count.
+        guard let items = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return false }
+        return items.contains { $0.hasSuffix(".safetensors") }
+            || items.contains("config.json")
+    }
+
     public nonisolated func stream(_ prompt: Prompt) -> AsyncThrowingStream<String, Error> {
         let text: String
         if let system = prompt.system, !system.isEmpty {
