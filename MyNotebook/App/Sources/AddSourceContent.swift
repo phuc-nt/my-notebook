@@ -40,7 +40,7 @@ struct AddSourceContent: View {
             case .file:
                 Button {
                     showFileImporter = true
-                } label: { Label("Chọn tệp (PDF, Word, Excel-CSV, RTF, Markdown, TXT, ảnh)", systemImage: "doc.badge.plus") }
+                } label: { Label("Chọn tệp (PDF, Word, PowerPoint, Excel, CSV, RTF, Markdown, TXT, ảnh)", systemImage: "doc.badge.plus") }
                     .buttonStyle(.bordered)
             case .url:
                 TextField("https://…", text: $urlText).textFieldStyle(.roundedBorder)
@@ -68,7 +68,9 @@ struct AddSourceContent: View {
                       allowedContentTypes: [.pdf, .plainText, .image,
                                             .commaSeparatedText, .tabSeparatedText, .rtf,
                                             UTType(filenameExtension: "md") ?? .plainText,
-                                            UTType(filenameExtension: "docx") ?? .data],
+                                            UTType(filenameExtension: "docx") ?? .data,
+                                            UTType(filenameExtension: "pptx") ?? .data,
+                                            UTType(filenameExtension: "xlsx") ?? .data],
                       allowsMultipleSelection: false) { result in
             if case let .success(urls) = result, let url = urls.first {
                 Task { await addFile(url) }
@@ -147,6 +149,10 @@ struct AddSourceContent: View {
                 return (try RTFTextExtractor().extract(at: url), .text)
             case "csv", "tsv":
                 return (try CSVTextExtractor().extract(at: url), .text)
+            case "pptx":
+                return (try PptxExtractor().extract(at: url), .slides)
+            case "xlsx":
+                return (try XlsxExtractor().extract(at: url), .sheet)
             case "md", "markdown":
                 // Raw markdown reads fine for the LLM — route as text (title from filename).
                 return (try PlainTextExtractor().extractFile(at: url), .text)

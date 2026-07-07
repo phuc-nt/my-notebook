@@ -177,6 +177,8 @@ struct SourceRowView: View {
         case .web: return "globe"
         case .text: return "text.alignleft"
         case .image: return "photo"
+        case .slides: return "rectangle.on.rectangle.angled"
+        case .sheet: return "tablecells"
         }
     }
 
