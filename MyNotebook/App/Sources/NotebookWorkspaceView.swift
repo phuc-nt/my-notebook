@@ -30,6 +30,7 @@ struct NotebookWorkspaceView: View {
     @State private var showModelManager = false
     @State private var showSessionBrowser = false
     @State private var copyStatus: String?
+    @State private var editingNote: Note?
     @State private var zone = 1   // 0 Nguồn | 1 Trò chuyện | 2 Tài liệu (compact tab selection)
     /// Collapse state is PER-SCENE by design (shared across notebooks in a window, like NotebookLM).
     @SceneStorage("workspace.showSources") private var showSources = true
@@ -72,6 +73,10 @@ struct NotebookWorkspaceView: View {
         }
         .sheet(isPresented: $showSessionBrowser) {
             SessionBrowserView(notebook: notebook, onResume: { switchToSession($0) })
+        }
+        .sheet(item: $editingNote) { note in
+            NoteEditorSheet(note: note,
+                            onConverted: { coordinator?.enqueueResumable(notebook) })
         }
         .task(id: engineHost.loadedModelID) {
             // On open + whenever a model becomes ready: resume enrichment AND rebind both VMs so
@@ -198,6 +203,8 @@ struct NotebookWorkspaceView: View {
             zoneHeader("Tài liệu") {
                 if let artifactsModel {
                     Menu {
+                        Button { newNote() } label: { Label("Ghi chú mới", systemImage: "note.text.badge.plus") }
+                        Divider()
                         ForEach(ArtifactKindUI.allKinds, id: \.self) { kind in
                             Button(ArtifactKindUI.label(kind)) { Task { await artifactsModel.generate(kind) } }
                         }
@@ -209,7 +216,8 @@ struct NotebookWorkspaceView: View {
             }
             Divider()
             if let artifactsModel {
-                ArtifactsView(model: artifactsModel)
+                ArtifactsView(model: artifactsModel, notebook: notebook,
+                              onOpenNote: { editingNote = $0 })
             } else {
                 ProgressView().frame(maxHeight: .infinity)
             }
@@ -300,6 +308,15 @@ struct NotebookWorkspaceView: View {
 }
 
 extension NotebookWorkspaceView {
+    /// Create a blank note and open its editor.
+    func newNote() {
+        let note = Note(title: "Ghi chú mới", markdown: "")
+        note.notebook = notebook
+        context.insert(note)
+        try? context.save()
+        editingNote = note
+    }
+
     /// Copy selected sources into another notebook via the off-main SourceCopyService.
     /// Fire-and-forget with a status line; errors surface in the sources zone header area.
     func copySources(_ ids: [UUID], to targetID: UUID) {

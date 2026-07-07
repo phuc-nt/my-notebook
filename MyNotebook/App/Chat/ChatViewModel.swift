@@ -143,6 +143,46 @@ final class ChatViewModel {
         turnTask = nil
     }
 
+    // MARK: - Notes (NotebookLM-style)
+
+    /// The user question that preceded `message` (for note title derivation).
+    func questionPreceding(_ message: ChatMessage) -> String? {
+        let ordered = messages
+        guard let idx = ordered.firstIndex(where: { $0.id == message.id }) else { return nil }
+        return ordered[..<idx].last(where: { $0.role == .user })?.text
+    }
+
+    /// Save an assistant answer as a Note: title from its question (first ~6 words), body =
+    /// answer markdown, citations snapshotted as TEXT (source titles at save time — never live
+    /// targets; sources may be deleted later and a dead tap must be impossible).
+    @discardableResult
+    func saveToNote(_ message: ChatMessage) -> Note {
+        let question = questionPreceding(message) ?? "Ghi chú"
+        let title = question.split(separator: " ").prefix(6).joined(separator: " ")
+        // Snapshot source titles for this message's citations.
+        var titles: [String] = []
+        for cite in message.citations {
+            if let uuid = UUID(uuidString: cite.targetID) {
+                if cite.targetKind == .chunk,
+                   let chunk = try? context.fetch(FetchDescriptor<Chunk>(
+                       predicate: #Predicate { $0.id == uuid })).first,
+                   let t = chunk.source?.title { titles.append(t) }
+                else if cite.targetKind == .section,
+                   let sec = try? context.fetch(FetchDescriptor<SectionSummary>(
+                       predicate: #Predicate { $0.id == uuid })).first,
+                   let t = sec.source?.title { titles.append(t) }
+            }
+        }
+        let unique = Array(NSOrderedSet(array: titles)) as? [String] ?? titles
+        let snapshot = unique.isEmpty ? nil : "Nguồn: " + unique.joined(separator: ", ")
+        let note = Note(title: title, markdown: message.text,
+                        originSessionID: session.id, citationsSnapshot: snapshot)
+        note.notebook = notebook
+        context.insert(note)
+        try? context.save()
+        return note
+    }
+
     /// Resolve a tapped citation number within a message to its source text + highlight.
     func openCitation(number: Int, in message: ChatMessage) {
         guard let cite = message.citations.first(where: { $0.markerIndex == number }) else { return }

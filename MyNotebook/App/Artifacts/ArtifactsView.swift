@@ -10,6 +10,9 @@ import LLMKit
 /// in the zone header (this view contributes no toolbar — zone toolbars merge in 3-zone layout).
 struct ArtifactsView: View {
     var model: ArtifactsViewModel
+    /// Notes render above artifacts (both are "produced things"); nil hides the section.
+    var notebook: Notebook? = nil
+    var onOpenNote: (Note) -> Void = { _ in }
     @State private var opened: Artifact?
 
     var body: some View {
@@ -21,6 +24,9 @@ struct ArtifactsView: View {
                 Text(err).font(.caption).foregroundStyle(.red).padding(.horizontal, 8)
             }
             List {
+                if let notebook {
+                    NotesListSection(notebook: notebook, onOpen: onOpenNote)
+                }
                 ForEach(model.artifacts) { artifact in
                     Button { opened = artifact } label: {
                         HStack {

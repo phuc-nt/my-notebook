@@ -5,6 +5,7 @@ import NotebookCore
 /// answer bubble, pipeline progress, and an input bar. Tapping a citation opens the source reader.
 struct ChatView: View {
     @State var model: ChatViewModel
+    @State private var savedNoteTitle: String?
     /// Empty-state CTAs (redesign p3). Optional: the onboarding wizard passes nil (its own flow
     /// already covers install/add — dead buttons would confuse the first-run).
     var hasSources: Bool = true
@@ -34,9 +35,9 @@ struct ChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     ForEach(model.messages) { msg in
-                        MessageBubble(message: msg) { number in
-                            model.openCitation(number: number, in: msg)
-                        }
+                        MessageBubble(message: msg,
+                                      onTapCitation: { number in model.openCitation(number: number, in: msg) },
+                                      onSaveNote: msg.role == .assistant ? { savedNoteTitle = model.saveToNote(msg).title } : nil)
                         .id(msg.id)
                     }
                     if model.isRunning {
@@ -107,6 +108,12 @@ struct ChatView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8).padding(.bottom, 6)
             }
+            if let savedNoteTitle {
+                Text("Đã lưu ghi chú: \(savedNoteTitle)").font(.caption).foregroundStyle(.green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8).padding(.bottom, 6)
+                    .task { try? await Task.sleep(nanoseconds: 2_500_000_000); self.savedNoteTitle = nil }
+            }
         }
     }
 }
@@ -115,6 +122,8 @@ struct ChatView: View {
 struct MessageBubble: View {
     let message: ChatMessage
     let onTapCitation: (Int) -> Void
+    /// Present on assistant bubbles only — "Lưu vào ghi chú" (NotebookLM-style).
+    var onSaveNote: (() -> Void)? = nil
     /// Opt-in offline math/table renderer. Default on; Settings can disable. Only kicks in for
     /// assistant answers that actually contain math/tables — plain prose stays on the native
     /// renderer (which has tappable inline citations the WebView doesn't).
@@ -140,6 +149,11 @@ struct MessageBubble: View {
             .padding(10)
             .background(bubbleBackground)
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .contextMenu {
+                if let onSaveNote {
+                    Button { onSaveNote() } label: { Label("Lưu vào ghi chú", systemImage: "note.text.badge.plus") }
+                }
+            }
             if message.role == .assistant { Spacer(minLength: 40) }
         }
     }

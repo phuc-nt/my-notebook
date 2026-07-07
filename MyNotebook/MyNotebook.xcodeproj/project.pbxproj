@@ -25,6 +25,7 @@
 		2ACCA0A91EB2DEEA92B4D9BD /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA5220E92EF7AFF1C0E1C86 /* ChatView.swift */; };
 		2DAA6482221007842A38E999 /* MathMarkdownWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B0C635814724BCD109CE26E /* MathMarkdownWebView.swift */; };
 		2E8EA05C11C650F2D44C69C8 /* ArtifactRenderers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E987B20BD4BFFA65C02CACAB /* ArtifactRenderers.swift */; };
+		302E4FC5B532895D14EAAE1D /* NoteEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5BB8886A477BF80D5A39AD5 /* NoteEditorSheet.swift */; };
 		34B7B2C559ACD8BC750BCEEC /* SourceCopyServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30E242A20F4D24B1E8D3EDA5 /* SourceCopyServiceTests.swift */; };
 		36656185E0B263E317D69D36 /* ArtifactEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52ABCAC58A96526BA56FD11 /* ArtifactEngineAdapter.swift */; };
 		383A1BACEDA39B6DB41F184D /* NotebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = 57AFDF87F45162586F1DAD86 /* NotebookCore */; };
@@ -81,6 +82,7 @@
 		ACE1F9A87DAA64AFF947A523 /* SourceCopyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7034C3B96F83D327AEA8A5 /* SourceCopyService.swift */; };
 		ADED26CDFF06BE69E5E19DBB /* MemoryOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22EFC1EA75088F199D662875 /* MemoryOverlay.swift */; };
 		B37BCE18C810F1470E2AF55C /* MemoryOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22EFC1EA75088F199D662875 /* MemoryOverlay.swift */; };
+		B8081656BD406E8AFFBECBA7 /* NotesListSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BEF534FE92291207BFF1521 /* NotesListSection.swift */; };
 		B88EA217A50F8397DF05BEA2 /* ArtifactKit in Frameworks */ = {isa = PBXBuildFile; productRef = 605704D71BF2F2F74010419B /* ArtifactKit */; };
 		BA04ABC83EBCE3EEA776470C /* ChatSessionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 001B01D2A06CB65D37DD49DF /* ChatSessionBar.swift */; };
 		BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */; };
@@ -91,7 +93,9 @@
 		CE0B28AD71A92CFF4908DF1F /* MathMarkdownWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B0C635814724BCD109CE26E /* MathMarkdownWebView.swift */; };
 		D117BEE0ADA5A3919D801F23 /* AnswerTextRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC224B35B4EB74E4A96F50D2 /* AnswerTextRenderer.swift */; };
 		D5093F90065C3984D9647847 /* SourceListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8C60A2FBC201A0775D9B864 /* SourceListView.swift */; };
+		D65DB4AD450812AC42F937EF /* NoteEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5BB8886A477BF80D5A39AD5 /* NoteEditorSheet.swift */; };
 		D8BD68695906B8BF11A730C6 /* EmptyStateCTA.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8440A04C53570EA6F8F588F3 /* EmptyStateCTA.swift */; };
+		D9C4E01DD6CBD7E303407942 /* NotesFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8C75A9D5DC2F24B1193F085 /* NotesFeatureTests.swift */; };
 		DA450BCDA918AE529DEDCB29 /* WebRenderer in Resources */ = {isa = PBXBuildFile; fileRef = B7F25DEFA2943309B9714E1F /* WebRenderer */; };
 		DB664B36C18471D062C08B27 /* ModelManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C995F8CFCBB0C60C2BE57BBB /* ModelManagerView.swift */; };
 		E2790C75BD2CE3CACBEF5FAA /* ArtifactEngineAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52ABCAC58A96526BA56FD11 /* ArtifactEngineAdapter.swift */; };
@@ -109,6 +113,7 @@
 		F84B656C38A3BFF2CDFF3226 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DDFF51F8FF1C3F631DD54736 /* Localizable.xcstrings */; };
 		F93947F5AC89A54426BBE734 /* MemoryFootprintLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6037210804470E9B08DC0EA /* MemoryFootprintLogger.swift */; };
 		F9B0F2BE34FFF4643C34B935 /* LLMKit in Frameworks */ = {isa = PBXBuildFile; productRef = A787E76390586DCA24ABE537 /* LLMKit */; };
+		FB94A8DF5119562AE2EC141C /* NotesListSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BEF534FE92291207BFF1521 /* NotesListSection.swift */; };
 		FCD5D66A76A6062926FDA3BB /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8785CAD9CBA4FFFCA882AB94 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
 
@@ -126,6 +131,7 @@
 		001B01D2A06CB65D37DD49DF /* ChatSessionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSessionBar.swift; sourceTree = "<group>"; };
 		018DAD24C5773623C713AD38 /* CitationAndPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CitationAndPromptTests.swift; sourceTree = "<group>"; };
 		02731D05C96D90FA7BF221BA /* ArtifactsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactsViewModel.swift; sourceTree = "<group>"; };
+		0BEF534FE92291207BFF1521 /* NotesListSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesListSection.swift; sourceTree = "<group>"; };
 		13B50794CF597B06117A521E /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		218194FCE0426D3606158AB8 /* LLMKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LLMKit; path = Packages/LLMKit; sourceTree = SOURCE_ROOT; };
 		22EFC1EA75088F199D662875 /* MemoryOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryOverlay.swift; sourceTree = "<group>"; };
@@ -160,9 +166,11 @@
 		A52ABCAC58A96526BA56FD11 /* ArtifactEngineAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactEngineAdapter.swift; sourceTree = "<group>"; };
 		A6C52B4FA47E45168E609903 /* EnrichmentCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentCoordinatorTests.swift; sourceTree = "<group>"; };
 		A86C08ACF0393797F1BA963A /* InjectionFixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = InjectionFixtures; path = Tests/InjectionFixtures; sourceTree = SOURCE_ROOT; };
+		A8C75A9D5DC2F24B1193F085 /* NotesFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesFeatureTests.swift; sourceTree = "<group>"; };
 		AB1D950D2AC9AFA8E88AD7CE /* EnrichmentCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrichmentCoordinator.swift; sourceTree = "<group>"; };
 		AB817D2A7529740F0AE8FEFA /* WebRendererSecurityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebRendererSecurityTests.swift; sourceTree = "<group>"; };
 		AC9E9513DEB0D5EBE8B2969C /* ArtifactsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactsView.swift; sourceTree = "<group>"; };
+		B5BB8886A477BF80D5A39AD5 /* NoteEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditorSheet.swift; sourceTree = "<group>"; };
 		B5F05C0431E98E705F932261 /* MyNotebook-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "MyNotebook-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		B6037210804470E9B08DC0EA /* MemoryFootprintLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryFootprintLogger.swift; sourceTree = "<group>"; };
 		B63E7D41F7D99B517E027572 /* InjectionGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InjectionGateTests.swift; sourceTree = "<group>"; };
@@ -254,6 +262,7 @@
 				89DCEB0C32CA1143FA96A9AA /* MLXInferenceSmokeTests.swift */,
 				5D37CA9EF54EFE27AD2C056D /* ModelManagerGateTests.swift */,
 				6188454E15058FB53DF3702A /* ModelQualityGateTests.swift */,
+				A8C75A9D5DC2F24B1193F085 /* NotesFeatureTests.swift */,
 				D30BC583E5388C7834AB26B5 /* OfflineGateTests.swift */,
 				69DB19525EFCA461B14B3833 /* OnboardingHygieneTests.swift */,
 				854C50082ABA766143906A66 /* PerfBaselineTests.swift */,
@@ -261,6 +270,15 @@
 				AB817D2A7529740F0AE8FEFA /* WebRendererSecurityTests.swift */,
 			);
 			path = Tests;
+			sourceTree = "<group>";
+		};
+		62D3E1044BA63CD58E1A5D09 /* Studio */ = {
+			isa = PBXGroup;
+			children = (
+				B5BB8886A477BF80D5A39AD5 /* NoteEditorSheet.swift */,
+				0BEF534FE92291207BFF1521 /* NotesListSection.swift */,
+			);
+			path = Studio;
 			sourceTree = "<group>";
 		};
 		6DCC22F094DB01A5E3CBD466 /* Resources */ = {
@@ -350,6 +368,7 @@
 				6DCC22F094DB01A5E3CBD466 /* Resources */,
 				A227963D353076E637B5C0C4 /* Settings */,
 				C285297CF94C2959D5F144B6 /* Sources */,
+				62D3E1044BA63CD58E1A5D09 /* Studio */,
 				37D3227D9A109E085479F698 /* Tests */,
 			);
 			path = App;
@@ -578,7 +597,9 @@
 				72CB56B3F9289EF286EC473F /* ModelManagerView.swift in Sources */,
 				F09F8E275314D2051935BD53 /* ModelStatusChip.swift in Sources */,
 				8380CECF9B2A747E0EAFFA5F /* MyNotebookApp.swift in Sources */,
+				D65DB4AD450812AC42F937EF /* NoteEditorSheet.swift in Sources */,
 				0228E3C198D9AAAF5B3D84D6 /* NotebookWorkspaceView.swift in Sources */,
+				B8081656BD406E8AFFBECBA7 /* NotesListSection.swift in Sources */,
 				C35996E2159ACF2D087317AB /* OnboardingView.swift in Sources */,
 				A6893622E1101C689A32927C /* RetrievalAdapters.swift in Sources */,
 				42117C953F4075DF8867B888 /* SessionBrowserView.swift in Sources */,
@@ -608,6 +629,7 @@
 				BA9BE0DBDC66C4E6B89BA0AE /* MLXInferenceSmokeTests.swift in Sources */,
 				EDE9ECCED216B6D2A28E8687 /* ModelManagerGateTests.swift in Sources */,
 				50CDB1ED299024F877DFEE46 /* ModelQualityGateTests.swift in Sources */,
+				D9C4E01DD6CBD7E303407942 /* NotesFeatureTests.swift in Sources */,
 				705B1602A1D4F9F7BCE75F76 /* OfflineGateTests.swift in Sources */,
 				3B24911C8255012E0ACF7D4E /* OnboardingHygieneTests.swift in Sources */,
 				57C5B737454D2B394871CE2C /* PerfBaselineTests.swift in Sources */,
@@ -643,7 +665,9 @@
 				DB664B36C18471D062C08B27 /* ModelManagerView.swift in Sources */,
 				52B61AF9618EB0AA812BA5BA /* ModelStatusChip.swift in Sources */,
 				5B436CD4957F12C2CA87D2C9 /* MyNotebookApp.swift in Sources */,
+				302E4FC5B532895D14EAAE1D /* NoteEditorSheet.swift in Sources */,
 				15356EEA37F096E66B73F708 /* NotebookWorkspaceView.swift in Sources */,
+				FB94A8DF5119562AE2EC141C /* NotesListSection.swift in Sources */,
 				A32E2210834E5B1F94937793 /* OnboardingView.swift in Sources */,
 				8D9C80102CEBD51794A61D18 /* RetrievalAdapters.swift in Sources */,
 				F19C558FC4EC9E599C1FDE2D /* SessionBrowserView.swift in Sources */,

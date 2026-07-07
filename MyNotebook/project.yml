@@ -42,6 +42,7 @@ targets:
       - path: App/Model
       - path: App/Settings
       - path: App/Onboarding
+      - path: App/Studio
       - path: App/Resources
         excludes: ["WebRenderer"]
       - path: App/Resources/WebRenderer
@@ -69,6 +70,7 @@ targets:
       - path: App/Model
       - path: App/Settings
       - path: App/Onboarding
+      - path: App/Studio
       - path: App/Resources
         excludes: ["WebRenderer"]
       - path: App/Resources/WebRenderer
