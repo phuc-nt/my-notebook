@@ -72,12 +72,13 @@ Transforms documents (any format) → full text extraction → chunks with metad
 1. SourceIngestor.ingest() → picks extractor by file extension/UTType.
 2. Extractor outputs ExtractedDocument (full text + optional metadata: author, publisher, publishedDate).
 3. TextChunker segments by heuristic (words, sentences, overlap) — produces initial chunks with char offsets.
-4. Enrichment stage (async, in-background):
-   - Re-chunk if model loaded (real tokenizer sizing vs. char-approx).
-   - Generate contextual prefixes (Contextual Retrieval, Anthropic).
-   - Compute embeddings (BM25 automatic; dense via MLX embedder if available).
+4. **Two-lane enrichment** (async, in-background):
+   - **FAST lane** (embed-raw, immediate, parallel): Raw embedding (embedder-only) fires immediately in separate Task. Source becomes searchable in seconds (ingestState=embedded). Fast lane interleaves with slow lane; does not queue.
+   - **SLOW lane** (LLM upgrade, serial queue, yields to chat): Re-chunk if model loaded (real tokenizer sizing). Generate contextual prefixes (no reasoning via /no_think, <think> always stripped). Re-embed if prefixes changed. Index into HybridMemoryIndex. Pauses entirely if chat active (interactiveTurns > 0).
+   - **Repair pass**: Strips stray <think> blocks stored in old prefixes (from earlier builds) before re-embedding.
 
 **State Machine**: extracted → approxChunked → chunked → prefixed → embedded → indexed (or failed).
+- **Labels**: ingestState `.embedded` / `.prefixed` shown as "Đã sẵn sàng · đang nâng cao chất lượng" (Ready · improving quality).
 
 ### RetrievalKit
 Hybrid dense + BM25 retrieval pipeline for answering questions within the small-context MLX window.
@@ -113,17 +114,27 @@ Manages the on-device inference engine lifecycle: model downloads, RAM budgeting
 - Tracks loading/ready/failed states (observable, main-actor).
 
 **Engines**:
-- **MLXTextEngine** — mlx-swift-lm backend; Gemma/Qwen quantized; Metal GPU, Apple Silicon only; streaming + tool-use.
+- **MLXTextEngine** — mlx-swift-lm backend; Gemma/Qwen quantized; Metal GPU, Apple Silicon only; streaming + tool-use; auto-loads last-used model on app launch if weights cached in Library/Caches/huggingface/hub/. Never auto-downloads (launch only loads if cached).
 - **AppleFMTextEngine** (optional) — Foundation Models (iOS 18.1+); zero-download fallback; private-on-device API; no local caching, no tool-use yet.
 
+**Model Lifecycle**:
+- EngineHost manages state (idle/loading/downloading/ready/failed).
+- RAM guard enforces combined chat-model + embedder budget (60% of physical RAM).
+- Before swapping models: MLXRuntime.releaseGPUCache() + 300ms settle to free old model's Metal buffers (prevents jetsam on iOS).
+- EngineLifecycle.admit() checks minRAMGB with +1GB tolerance (accounts for iOS under-reporting).
+
 **Embedders**:
-- **MLXEmbeddingProvider** — Vietnamese-optimized (bge-m3-multilingual via MLX).
+- **MLXEmbeddingProvider** — Vietnamese-optimized (multilingual-e5-small, bge-m3 multilingual via MLX).
 - Falls back to CPU if MLX GPU unavailable.
 
-**Model Catalog**:
-- Curated list: Qwen3 1.7B (small), Gemma 4 E2B (balanced), Qwen3 4B, Qwen3 8B.
-- Device tier defaults (6GB RAM → 1.7B; 8GB → 4B; 16GB → 8B).
-- Model.id, displayName, sizeGB, minRAMGB, quantization (4-bit, etc).
+**Model Catalog** (iPad/Mac-tested minRAMGB):
+- Qwen3 1.7B (1.0 GB disk, min 6GB RAM, iPhone tier) — small, fast.
+- Gemma 4 E2B (1.6 GB disk, min 6GB RAM, iPhone tier) — balanced.
+- Qwen3 4B (2.3 GB disk, min 8GB RAM, iPad tier) — runs on 8GB iPad Pro M4 (~4.7GB peak).
+- Qwen3 8B (4.5 GB disk, min 16GB RAM, Mac tier) — most capable.
+- RAM detection rounds to NEAREST GB (iOS under-reports); +1GB tolerance in RAM checks.
+- Device tier defaults (6GB RAM → Qwen3 1.7B; 8GB → Qwen3 4B; 16GB → Qwen3 8B).
+- Model.id, displayName, sizeGB, minRAMGB, tier (DeviceTier: iphone/ipad/mac).
 
 ### ArtifactKit
 Generates structured study materials (summary, quiz, mindmap, infographic, flashcards).
@@ -157,13 +168,17 @@ User adds source (URL, file, paste)
        ↓
     Source saved with fullText + ingestState=extracted
        ↓
-[Background: EnrichmentCoordinator, paused during active chat]
+[Background: Two-lane EnrichmentCoordinator, FAST lane immediate, SLOW lane paused during active chat]
        ↓
-    Re-chunk (real tokenizer) → state=chunked
+    FAST LANE: Raw embed (embedder-only, parallel) → state=embedded (USABLE immediately)
        ↓
-    Generate contextual prefixes (Contextual Retrieval) → state=prefixed
+    SLOW LANE: Re-chunk (real tokenizer) → state=chunked
        ↓
-    Embed chunks (MLX embedder) → state=embedded
+    Generate contextual prefixes (no reasoning, /no_think) → state=prefixed
+       ↓
+    Repair: Strip <think> from old prefixes (data healing)
+       ↓
+    Re-embed if prefixes changed (MLX embedder) → state=embedded
        ↓
     Index into HybridMemoryIndex (BM25 + vectors) → state=indexed
        ↓
@@ -184,13 +199,15 @@ User asks question
       - Top 3 chunks (with nonce fence)
       - Few-shot examples (VN-first)
        ↓
-    MLXTextEngine streams answer
+    MLXTextEngine streams answer (live engine from EngineHost)
        ↓
-    CitationParser extracts [1], [2], [3] markers
+    ReasoningSplitter extracts <think>…</think> reasoning (if Qwen3-class model)
+       ↓
+    CitationParser extracts [1], [2], [3] markers from answer body
        ↓
     ChatMessage persisted with citations list
        ↓
-    UI renders answer + tappable citations
+    UI renders answer + tappable citations + collapsible reasoning block (if present)
        ↓
 ═════════════════════════════════════════════════════
        ↓
@@ -258,6 +275,8 @@ User saves answer as Note OR generates artifact
 | **Overnight gates** | Deferred | No off-hours model optimization; runs at full inference speed always |
 | **Reranker in-prompt** | Partial | LLM reranker is optional (configurable); heuristic-only currently is faster for most cases |
 | **Apple Intelligence fallback** | Beta | AppleFMTextEngine exists but not exposed in UI; test only |
+| **Model auto-load on launch** | MVP | Auto-loads last-used model if weights cached; never triggers silent re-downloads |
+| **Reasoning-model collapsible block** | MVP | Qwen3-class <think> shown collapsed; user can expand to inspect (not in final answer/citations) |
 
 ---
 

@@ -40,9 +40,10 @@ chạy, tiến độ tải, hoặc "Chưa cài". Bấm vào để **đổi hoặ
 - **Liên kết** — dán URL. Ứng dụng **hỏi xác nhận** trước khi tải (vì thao tác này ra Internet).
 - **Dán văn bản** — dán trực tiếp, đặt tiêu đề tuỳ chọn.
 
-Sau khi thêm, nguồn được **lập chỉ mục** (hiện "Đang lập chỉ mục…" ở đầu vùng Nguồn). Khi xong,
-nguồn sẵn sàng để hỏi. *Nếu chưa cài mô hình*, nguồn vẫn thêm được và sẽ được lập chỉ mục đầy đủ
-ngay khi bạn cài mô hình.
+Nguồn **sẵn sàng để hỏi chỉ sau vài giây** (lập chỉ mục nhanh chạy ngay khi thêm). Sau đó nền
+tự **nâng cao chất lượng tìm kiếm** (hiện "Đang nâng cao chất lượng…" mờ) — bạn không cần chờ,
+cứ hỏi luôn. *Nếu chưa cài mô hình*, nguồn vẫn thêm và tìm được ở mức cơ bản; cài mô hình xong
+nó tự nâng cao.
 
 ## 4. Hỏi đáp (có trích dẫn)
 

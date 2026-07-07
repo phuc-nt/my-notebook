@@ -16,16 +16,22 @@ Bắt buộc với dữ liệu nhạy cảm. Ứng dụng cũng đặt cờ bả
 **Nên chọn mô hình nào?**
 Cứ dùng mô hình được đề xuất sẵn (chọn theo RAM máy). Máy nhiều RAM chạy được mô hình lớn hơn,
 chất lượng cao hơn nhưng chậm hơn và tốn bộ nhớ hơn:
-- Qwen3 1.7B — nhỏ, nhanh (máy ≥ 6GB, hợp iPhone).
-- Gemma 4 E2B — cân bằng (≥ 8GB).
-- Qwen3 4B — chất lượng cao (≥ 16GB).
-- Qwen3 8B — mạnh nhất (máy nhiều RAM).
+- Qwen3 1.7B — nhỏ, nhanh (hợp iPhone / máy ít RAM).
+- Gemma 4 E2B — cân bằng.
+- Qwen3 4B — chất lượng cao (chạy tốt trên iPad Pro M4, Mac từ 8GB).
+- Qwen3 8B — mạnh nhất (Mac nhiều RAM).
+
+Ứng dụng tự làm mờ mô hình quá lớn so với máy kèm lý do, và tự chọn mặc định hợp máy bạn.
 
 **Tải mô hình mất bao lâu?**
 Mỗi mô hình vài GB, tải một lần rồi dùng mãi. Có thanh tiến độ.
 
 **Đổi mô hình có mất dữ liệu không?**
-Không. Dữ liệu và mô hình độc lập. Đổi mô hình chỉ đổi "bộ não" trả lời.
+Không. Dữ liệu và mô hình độc lập. Đổi mô hình chỉ đổi "bộ não" trả lời. Khi đổi, ứng dụng thu
+hồi mô hình cũ trước rồi mới tải mô hình mới (an toàn bộ nhớ).
+
+**Mở lại app có phải cài mô hình lại không?**
+Không. Mô hình đã tải được **tự nạp lại** khi mở app.
 
 ## Nguồn & định dạng
 
@@ -42,7 +48,8 @@ Có. Ứng dụng tự nhận diện trang scan hoặc trang dùng font cũ (TCV
 dòng được gắn tên cột để hỏi đáp chính xác hơn.
 
 **Thêm nguồn khi chưa cài mô hình được không?**
-Được. Nguồn được thêm và lập chỉ mục sơ bộ; khi bạn cài mô hình, nó sẽ được lập chỉ mục đầy đủ.
+Được. Nguồn sẵn sàng hỏi sau vài giây (lập chỉ mục nhanh). Cài mô hình thì nền tự nâng cao chất
+lượng tìm kiếm (thêm ngữ cảnh + tóm tắt mục). Không phải chờ mới hỏi được.
 
 ## Trò chuyện & ghi chú
 

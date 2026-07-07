@@ -47,6 +47,7 @@ máy và nêu lý do.
 - [Hướng dẫn sử dụng (người dùng)](docs/huong-dan-su-dung.md)
 - [Hướng dẫn cài đặt](MyNotebook/Distribution/HUONG-DAN-CAI-DAT.md)
 - [Câu hỏi thường gặp](docs/cau-hoi-thuong-gap.md)
+- [Ghi chú phát hành](docs/ghi-chu-phat-hanh.md)
 - Tài liệu kỹ thuật: `docs/` (ý tưởng dự án, tài liệu tham chiếu, v.v.)
 
 ## Quyền riêng tư & bảo mật

@@ -119,7 +119,7 @@ Note (user-saved answer, V2+)
 
 ---
 
-## Ingest Pipeline
+## Ingest Pipeline: Two-Lane Embed-First
 
 **Trigger**: User adds source (file, URL, pasted text).
 
@@ -134,22 +134,37 @@ Note (user-saved answer, V2+)
 - Chunks marked `ingestState=approxChunked` (token sizing not yet available).
 - Source saved with `ingestState=extracted` → `approxChunked`.
 
-**Step 3: Background Enrichment (EnrichmentCoordinator)**
-- Pauses if chat is active (interactiveTurns > 0).
+**Step 3: Two-Lane Background Enrichment (EnrichmentCoordinator)**
+
+**FAST LANE** (embed-raw, immediate, parallel):
+- Raw embedding runs on embedder-only (no LLM).
+- Fire immediately in separate Task — does NOT queue behind other sources.
+- Source becomes searchable in seconds (~Chunk.embedding populated).
+- Marked with `ingestState=embedded` (usable for retrieval immediately).
+- Worker actor is reentrant; fast lane interleaves with slow lane.
+
+**SLOW LANE** (LLM quality upgrade, serial queue, yields to chat):
+- Runs AFTER raw embedding completes.
+- Pauses entirely if chat is active (interactiveTurns > 0).
+- **Repair pass** (if needed): Strips any <think> blocks stored in old prefixes/summaries from earlier builds.
 - **Re-chunking** (if model installed): Uses real tokenizer to size chunks (~512 tokens, 50-token overlap).
   - Updates Chunk.text and offsets; state → `chunked`.
 - **Contextual Prefixes** (if model installed): Adds Chunk.contextPrefix (Anthropic technique: summarizes preceding chunks to provide context for embedding/retrieval).
+  - Disables reasoning in the enrichment LLM using /no_think soft switch + always strips <think> output.
   - State → `prefixed`.
-- **Embedding** (if embedder installed): Computes dense vectors for each chunk.
-  - Embeds the enriched text (contextPrefix + text) and stores in Chunk.embedding.
+- **Re-embedding** (if prefixes changed): Recomputes dense vectors with prefix-enriched text.
   - Tags with embedderID, embedderDims, embeddedWithPrefix=true.
   - State → `embedded`.
 - **Indexing**: Inserts chunk into HybridMemoryIndex (BM25 + dense vectors).
   - State → `indexed` (success) or `failed` (terminal, surfaced to user).
 
+**UI Labels**:
+- `.embedded` / `.prefixed` states show as "Đã sẵn sàng · đang nâng cao chất lượng" (Ready · improving quality).
+
 **Idempotency & Stale Prefix Recovery**:
 - If embedder changes, chunks with embedderID != current embedder are marked for re-embedding.
-- If prefix prefix generator changes, chunks with contextPrefix set are re-embedded without re-prefixing (embeddedWithPrefix flag tracks this).
+- If prefix generator changes, chunks with contextPrefix set are re-embedded without re-prefixing (embeddedWithPrefix flag tracks this).
+- Repair pass heals old data with <think> blocks stored in prefixes (strips reasoning before re-embedding).
 - State machine: never downgrades (indexed → extracted is not allowed); only forward progression or failure.
 
 ---
@@ -218,27 +233,34 @@ Note (user-saved answer, V2+)
    - **Nonce fence**: Per-turn UUID delimiter wraps source content to prevent injection.
    - Final prompt: system + few-shots + context (sources) + [NONCE] + sources + [/NONCE] + question.
 
-4. **LLM Generation** (ChatPipeline.run)
+4. **LLM Generation** (ChatPipeline.run / ChatViewModel.run)
    - MLXTextEngine.stream(prompt) → yields chunks incrementally.
    - UI: "Đang viết câu trả lời…"
    - Accumulates full answer text in memory.
+   - **Live engine binding**: ChatViewModel reads engine LIVE from EngineHost (not a snapshot snapshot), so installing/swapping a model updates chat immediately.
    - User can tap "Stop" to cancel (CancellationToken checked per chunk).
 
-5. **Citation Parsing** (CitationParser)
-   - Regex: finds all `[1]`, `[2]`, `[3]` markers in the answer.
+5. **Reasoning-Model Handling** (ReasoningSplitter, Qwen3-class models)
+   - Models like Qwen3 emit `<think>…</think>` reasoning blocks before the answer.
+   - ReasoningSplitter extracts + hides reasoning (shown collapsed in UI, excluded from citation parsing).
+   - Never stored into answer text or source citations (prevents pollution).
+
+6. **Citation Parsing** (CitationParser)
+   - Regex: finds all `[1]`, `[2]`, `[3]` markers in the answer body (after reasoning stripped).
    - Maps each marker number to a source target (chunk or section).
    - Detects invalid markers (e.g., `[4]` when only 3 sources were provided).
    - Deduplicates by marker number (summary of unique sources used).
 
-6. **Persistence** (ChatMessage creation)
+7. **Persistence** (ChatMessage creation)
    - Create ChatMessage(role=.assistant, text=answer, citations=[...]).
    - Save to SwiftData.
    - Update ChatSession.updatedAt for recency ordering.
 
-7. **UI Rendering** (AnswerTextRenderer)
+8. **UI Rendering** (AnswerTextRenderer)
    - Renders answer text with Markdown → HTML.
    - KaTeX-renders LaTeX math.
    - Each [N] marker becomes a tappable citation link (reveals chunk text on tap).
+   - If reasoning present: shows collapsible "Lý luận" block (hidden by default).
    - SourceReaderView shows full chunk + source metadata.
 
 ---
@@ -257,32 +279,37 @@ Note (user-saved answer, V2+)
 **Loading Flow** (EngineHost.load):
 1. **Lifecycle Check**: Verify Apple Silicon + RAM budget (chat model + embedder combined, default 60% of physical RAM).
 2. **Disk Space Precheck**: Ensure free space >= model size × 1.2.
-3. **Download**: MLXTextEngine(entry) → downloads from HuggingFace, caches in app-support, unpacks to disk.
-4. **Embedder Load**: MLXEmbeddingProvider.loadDefaultVietnamese() → Vietnamese-optimized bge-m3 or system default.
+3. **Download**: MLXTextEngine(entry) → downloads from HuggingFace, caches in Library/Caches/huggingface/hub/, unpacks to disk.
+4. **Embedder Load**: MLXEmbeddingProvider.loadDefaultVietnamese() → Vietnamese-optimized multilingual-e5-small (bge-m3) or system default.
 5. **Transition to Ready**: state = .ready(modelID).
+6. **GPU Cache Management**: MLXRuntime.releaseGPUCache() called before new model load to prevent old model's Metal buffers from staying resident (fixes jetsam crashes on RAM-limited iOS).
 
 **RAM Guard**:
 - Device capabilities detected once at app start: RAM (GB), isAppleSilicon (arch check).
+- **RAM detection rounds to NEAREST GB**: iOS under-reports physical RAM (~7.7GB on 8GB iPad), so flooring wrongly demoted devices. Nearest-rounding restores true tier.
 - EngineLifecycle.admit(chatModel, alongside: embedder) → returns Admission enum:
   - `.admit` — safe to load.
   - `.rejectNotAppleSilicon` — MLX requires Apple Silicon.
   - `.rejectInsufficientRAM(needed, budget)` — model is too large; UI shows reason.
+- **+1GB tolerance** in RAM check: entry.minRAMGB <= detectedRAM + 1 (accounts for under-reporting).
 - ModelManagerView greys out oversized models with explanation.
 
 **Model Swapping**:
-- Before load(), if engine != nil, call beforeReload() to cancel EnrichmentCoordinator.
-- Ensures old weights are released before new ones load (prevents RAM spike).
+- Before load(), if engine != nil, call beforeReload() to cancel EnrichmentCoordinator.cancelAll().
+- Awaits cancelAll() to ensure old weights released + all background tasks stop BEFORE new model loads.
+- Explicitly releases old engine/embedder refs + calls MLXRuntime.releaseGPUCache() to free GPU buffers.
+- Settles 300ms before loading new model (critical on iOS for OOM safety).
 
-**Model Catalog** (curated):
-- Qwen3 1.7B (2.5 GB, min 6GB RAM) — small, fast.
-- Gemma 4 E2B (5 GB, min 8GB RAM) — balanced.
-- Qwen3 4B (7 GB, min 10GB RAM) — high quality.
-- Qwen3 8B (14 GB, min 16GB RAM) — most capable.
+**Model Catalog** (curated, iPad/Mac-tested):
+- Qwen3 1.7B (1.0 GB disk, min 6GB RAM, iPhone tier) — small, fast.
+- Gemma 4 E2B (1.6 GB disk, min 6GB RAM, iPhone tier) — balanced.
+- Qwen3 4B (2.3 GB disk, min 8GB RAM, iPad tier) — high quality; runs on 8GB iPad Pro M4 (~4.7GB peak).
+- Qwen3 8B (4.5 GB disk, min 16GB RAM, Mac tier) — most capable.
 
 **Device Tier Defaults**:
-- 6 GB RAM → Qwen3 1.7B (leaves 3.6 GB for embedder + headroom).
-- 8 GB RAM → Gemma 4 E2B (leaves 3.2 GB).
-- 16 GB RAM → Qwen3 4B (leaves 6.4 GB).
+- 6 GB RAM → Qwen3 1.7B (leaves ~3.6GB for embedder + headroom).
+- 8 GB RAM → Qwen3 4B (leaves ~4.8GB).
+- 16 GB RAM → Qwen3 8B (leaves ~9.6GB).
 
 ---
 
@@ -359,6 +386,9 @@ Note (user-saved answer, V2+)
 | **No KV caching** | Regenerates full cache per turn | MLX-Swift-LM doesn't expose KV cache yet; future upgrade may enable |
 | **Contextual Retrieval prefix** | Extra embedding pass per source | Reduces false negatives for small chunks; cost paid once at ingest |
 | **CharStart/CharEnd offsets** | Brittle if source text changes | Enables precise click-to-passage citations; acceptable since fullText is immutable |
+| **Reasoning-model <think> collapsible** | Extra UI state + storage overhead | Qwen3 models reason extensively (200-500 tokens per prefix); hidden but browsable (user may click to inspect) |
+| **Two-lane embed-first** | Slightly more complex scheduler | Raw embeddings available seconds after add, while LLM upgrade runs async (better user perception; sources searchable immediately) |
+| **Model auto-load on launch** | Only loads if weights cached | No silent re-downloads; prevents network surprises, but requires prior installation |
 
 ---
 
