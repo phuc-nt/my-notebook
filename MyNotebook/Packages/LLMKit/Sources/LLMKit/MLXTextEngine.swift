@@ -49,23 +49,19 @@ public actor MLXTextEngine: TextEngine {
     }
 
     /// Locate the on-disk snapshot dir for a model repo, if fully downloaded. swift-transformers
-    /// stores under Documents/huggingface/<type>/<repo.id>, but the exact type segment / container
-    /// path can vary — so we search the whole `huggingface` tree for a directory whose path ends
-    /// with the repo id AND contains both a config.json and .safetensors weights.
+    /// uses the HF-hub cache layout under **Library/Caches/huggingface/hub**:
+    ///   models--<namespace>--<name>/snapshots/<commit-hash>/…  (repo "/" becomes "--")
+    /// (verified on device — NOT the older Documents/huggingface/models/<repo>). We resolve the
+    /// repo dir, then a snapshot subdir that actually holds weights.
     static func cachedRepoDir(for entry: ModelEntry) -> URL? {
-        guard let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
-                                                      appropriateFor: nil, create: false) else { return nil }
-        let root = docs.appendingPathComponent("huggingface", isDirectory: true)
-        // Fast path: the documented location.
-        let direct = root.appendingPathComponent("models/\(entry.hfRepo)", isDirectory: true)
-        if hasWeights(at: direct) { return direct }
-        // Fallback: walk the tree for "<…>/<hfRepo>" holding real weights.
-        let repoTail = entry.hfRepo   // e.g. "mlx-community/Qwen3-4B-4bit"
-        guard let en = FileManager.default.enumerator(at: root,
-                includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return nil }
-        for case let url as URL in en {
-            if url.path.hasSuffix(repoTail), hasWeights(at: url) { return url }
-        }
+        let fm = FileManager.default
+        guard let caches = try? fm.url(for: .cachesDirectory, in: .userDomainMask,
+                                       appropriateFor: nil, create: false) else { return nil }
+        let repoFolder = "models--" + entry.hfRepo.replacingOccurrences(of: "/", with: "--")
+        let snapshots = caches.appendingPathComponent("huggingface/hub/\(repoFolder)/snapshots", isDirectory: true)
+        guard let snaps = try? fm.contentsOfDirectory(at: snapshots,
+                includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return nil }
+        for snap in snaps where hasWeights(at: snap) { return snap }
         return nil
     }
 
