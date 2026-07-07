@@ -52,9 +52,10 @@ public struct EngineLifecycle: Sendable {
     public func admit(_ entry: ModelEntry, alongside resident: ModelEntry? = nil) -> Admission {
         guard capabilities.isAppleSilicon else { return .rejectNotAppleSilicon }
         let needed = entry.sizeGB + (resident?.sizeGB ?? 0)
-        // Also require the entry's declared minimum RAM (accounts for KV cache + runtime, not
-        // just weights on disk).
-        let minOK = entry.minRAMGB <= capabilities.physicalRAMGB
+        // Require the entry's declared minimum RAM (accounts for KV cache + runtime, not just
+        // on-disk weights), with a 1GB tolerance: `physicalMemory` under-reports (an 8GB device
+        // reads ~7.7GB), so an exact `minRAMGB <= detectedRAM` wrongly rejects a model that fits.
+        let minOK = entry.minRAMGB <= capabilities.physicalRAMGB + 1
         if needed <= budgetGB && minOK {
             return .admit
         }

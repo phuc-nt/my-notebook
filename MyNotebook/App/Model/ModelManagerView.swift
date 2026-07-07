@@ -46,6 +46,10 @@ struct ModelManagerView: View {
 
     private var managerList: some View {
         List {
+            Section {
+                LabeledContent("RAM máy nhận diện", value: "\(host.capabilities.physicalRAMGB)GB")
+                    .font(.caption)
+            }
             currentSection
             catalogSection
             Section {
