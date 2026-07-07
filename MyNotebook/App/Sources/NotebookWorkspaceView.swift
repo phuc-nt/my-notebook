@@ -16,6 +16,7 @@ import ArtifactKit
 struct NotebookWorkspaceView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.horizontalSizeClass) private var hSize
+    @Query(sort: \Notebook.updatedAt, order: .reverse) private var allNotebooks: [Notebook]
     @Bindable var notebook: Notebook
     var engineHost: EngineHost
     var coordinator: EnrichmentCoordinator?
@@ -28,6 +29,7 @@ struct NotebookWorkspaceView: View {
     @State private var showAddSource = false
     @State private var showModelManager = false
     @State private var showSessionBrowser = false
+    @State private var copyStatus: String?
     @State private var zone = 1   // 0 Nguồn | 1 Trò chuyện | 2 Tài liệu (compact tab selection)
     /// Collapse state is PER-SCENE by design (shared across notebooks in a window, like NotebookLM).
     @SceneStorage("workspace.showSources") private var showSources = true
@@ -143,6 +145,10 @@ struct NotebookWorkspaceView: View {
                     .labelStyle(.titleAndIcon)
                     .buttonStyle(.bordered).controlSize(.small)
             }
+            if let copyStatus {
+                Text(copyStatus).font(.caption).foregroundStyle(.secondary)
+                    .padding(.horizontal, 12).padding(.bottom, 4)
+            }
             // Background work is VISIBLE (redesign principle 3): aggregate indexing status.
             if indexingCount > 0 {
                 HStack(spacing: 6) {
@@ -156,7 +162,9 @@ struct NotebookWorkspaceView: View {
             Divider()
             SourceListView(notebook: notebook, coordinator: coordinator,
                            onSourceAdded: { coordinator?.enqueueResumable(notebook) },
-                           onRequestAdd: { showAddSource = true })
+                           onRequestAdd: { showAddSource = true },
+                           copyTargets: allNotebooks.filter { $0.id != notebook.id },
+                           onCopy: { ids, target in copySources(ids, to: target) })
         }
     }
 
@@ -287,6 +295,25 @@ struct NotebookWorkspaceView: View {
                 let next = orderedSessions.first ?? makeSession()
                 bind(to: next)
             }
+        }
+    }
+}
+
+extension NotebookWorkspaceView {
+    /// Copy selected sources into another notebook via the off-main SourceCopyService.
+    /// Fire-and-forget with a status line; errors surface in the sources zone header area.
+    func copySources(_ ids: [UUID], to targetID: UUID) {
+        let svc = SourceCopyService(container: context.container)
+        copyStatus = "Đang chép \(ids.count) nguồn…"
+        Task {
+            do {
+                let n = try await svc.copy(sourceIDs: ids, toNotebook: targetID)
+                copyStatus = "Đã chép \(n) nguồn."
+            } catch {
+                copyStatus = "Không chép được: có nguồn đang xử lý."
+            }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            copyStatus = nil
         }
     }
 }

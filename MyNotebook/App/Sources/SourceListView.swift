@@ -12,27 +12,131 @@ struct SourceListView: View {
     var coordinator: EnrichmentCoordinator?
     var onSourceAdded: () -> Void = {}
     var onRequestAdd: () -> Void = {}
+    /// Other notebooks the user can copy selected sources into (title shown in the picker).
+    var copyTargets: [Notebook] = []
+    /// Invoked with (sourceIDs, targetNotebookID) — the workspace owns the actual copy service.
+    var onCopy: ([UUID], UUID) -> Void = { _, _ in }
     @Environment(\.modelContext) private var context
 
+    @State private var searchText = ""
+    @State private var selecting = false
+    @State private var selection = Set<UUID>()
+    @State private var confirmingBulkDelete = false
+
     private var sources: [Source] {
-        notebook.sources.sorted { $0.addedAt < $1.addedAt }
+        let all = notebook.sources.sorted { $0.addedAt < $1.addedAt }
+        let q = searchText.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return all }
+        let needle = q.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+        return all.filter {
+            $0.title.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).contains(needle)
+            || $0.fullText.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).contains(needle)
+        }
     }
 
     var body: some View {
-        List {
-            ForEach(sources) { source in
-                SourceRowView(source: source)
-            }
-            .onDelete(perform: deleteSources)
+        VStack(spacing: 0) {
+            controlsBar
+            Divider()
+            sourceList
+            if selecting && !selection.isEmpty { bulkBar }
         }
-        .overlay {
-            if sources.isEmpty {
-                // Empty state carries the primary action itself (device finding F-iPad-1).
-                EmptyStateCTA(title: "Chưa có nguồn", systemImage: "doc.on.doc",
-                              message: "Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu.",
-                              buttonTitle: "Thêm nguồn",
-                              buttonAction: onRequestAdd)
+        .confirmationDialog("Xoá \(selection.count) nguồn đã chọn? Không thể hoàn tác.",
+                            isPresented: $confirmingBulkDelete, titleVisibility: .visible) {
+            Button("Xoá", role: .destructive) { bulkDelete() }
+            Button("Huỷ", role: .cancel) {}
+        }
+        .overlay { emptyOverlay }
+    }
+
+    /// Search + select controls (rail-local, labeled).
+    private var controlsBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).font(.caption)
+            TextField("Tìm nguồn…", text: $searchText).textFieldStyle(.plain)
+            Button(selecting ? "Xong" : "Chọn") {
+                selecting.toggle()
+                if !selecting { selection.removeAll() }
             }
+            .buttonStyle(.borderless).font(.caption)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 6)
+    }
+
+    private var sourceList: some View {
+        List(selection: $selection) {
+            ForEach(sources) { source in
+                SourceRowView(source: source).tag(source.id)
+            }
+            .onDelete(perform: deleteHandler)
+        }
+        #if os(iOS)
+        .environment(\.editMode, .constant(selecting ? .active : .inactive))
+        #endif
+    }
+
+    /// Swipe-delete only outside select mode (bulk bar owns deletion there).
+    private var deleteHandler: ((IndexSet) -> Void)? {
+        if selecting { return nil }
+        return { offsets in deleteSources(offsets) }
+    }
+
+    private var bulkBar: some View {
+        VStack(spacing: 2) {
+            Divider()
+            HStack {
+                Button(role: .destructive) { confirmingBulkDelete = true } label: {
+                    Label("Xoá (\(selection.count))", systemImage: "trash")
+                }
+                Spacer()
+                Menu {
+                    ForEach(copyTargets) { nb in
+                        Button(nb.title) {
+                            onCopy(Array(selection), nb.id)
+                            selecting = false; selection.removeAll()
+                        }
+                    }
+                } label: {
+                    Label("Chép sang… (\(selection.count))", systemImage: "doc.on.doc")
+                }
+                .disabled(copyTargets.isEmpty || selectionHasBusy)
+            }
+            .font(.caption)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            if selectionHasBusy {
+                Text("Có nguồn đang xử lý — chờ xong để chép.").font(.caption2)
+                    .foregroundStyle(.orange).padding(.bottom, 4)
+            }
+        }
+    }
+
+    @ViewBuilder private var emptyOverlay: some View {
+        if sources.isEmpty && searchText.isEmpty {
+            // Empty state carries the primary action itself (device finding F-iPad-1).
+            EmptyStateCTA(title: "Chưa có nguồn", systemImage: "doc.on.doc",
+                          message: "Thêm tài liệu, liên kết hoặc dán văn bản để bắt đầu.",
+                          buttonTitle: "Thêm nguồn",
+                          buttonAction: onRequestAdd)
+        } else if sources.isEmpty {
+            ContentUnavailableView("Không tìm thấy", systemImage: "magnifyingglass",
+                                   description: Text("Thử từ khoá khác."))
+        }
+    }
+
+    /// Copyable set mirrors SourceCopyService (indexed/failed/approxChunked).
+    private var selectionHasBusy: Bool {
+        notebook.sources.contains {
+            selection.contains($0.id) && !SourceCopyService.copyableStates.contains($0.ingestState)
+        }
+    }
+
+    private func bulkDelete() {
+        let toDelete = notebook.sources.filter { selection.contains($0.id) }
+        selecting = false; selection.removeAll()
+        Task {
+            for source in toDelete { await coordinator?.cancel(sourceID: source.id) }
+            for source in toDelete { context.delete(source) }
+            try? context.save()
         }
     }
 
