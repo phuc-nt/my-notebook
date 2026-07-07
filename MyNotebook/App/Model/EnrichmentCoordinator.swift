@@ -44,11 +44,25 @@ public final class EnrichmentCoordinator {
     }
 
     public func enqueue(_ sourceID: UUID) {
-        guard host.engine != nil, host.embedder != nil else { return }
+        // TWO LANES (embed-first): raw embedding is cheap (embedder-only, seconds) and must NOT
+        // queue behind another source's slow LLM upgrade — it fires immediately in its own task
+        // (the worker actor is reentrant at await points, so this interleaves with an in-flight
+        // upgrade). The LLM upgrade then goes through the serial queue.
+        guard let emb = host.embedder else { return }   // embed needs only the embedder
         if activeOrQueued.contains(sourceID) { return }   // single-flight (no await between check+insert)
         activeOrQueued.insert(sourceID)
-        queue.append(sourceID)
-        startConsumerIfNeeded()
+        let w = worker
+        Task { [weak self] in
+            await w.embedRaw(sourceID: sourceID, embedder: emb, embedderID: emb.embedderID)
+            guard let self else { return }
+            // Source is now searchable. Queue the LLM upgrade if a chat engine exists.
+            if self.host.engine != nil {
+                self.queue.append(sourceID)
+                self.startConsumerIfNeeded()
+            } else {
+                self.activeOrQueued.remove(sourceID)
+            }
+        }
     }
 
     public func enqueueResumable(_ notebook: Notebook) {
@@ -100,8 +114,8 @@ public final class EnrichmentCoordinator {
             guard let eng = host.engine, let emb = host.embedder else { activeOrQueued.remove(next); continue }
             let h = host
             let interactiveGate: @Sendable () async -> Bool = { await MainActor.run { h.interactiveTurns > 0 } }
-            await worker.enrich(sourceID: next, engine: eng, embedder: emb,
-                                embedderID: emb.embedderID, interactiveActive: interactiveGate)
+            await worker.upgrade(sourceID: next, engine: eng, embedder: emb,
+                                 embedderID: emb.embedderID, interactiveActive: interactiveGate)
             activeOrQueued.remove(next)
         }
     }
@@ -129,25 +143,20 @@ actor EnrichmentWorker {
     func cancel(sourceID: UUID) { cancelled.insert(sourceID) }
     func cancelAll() { /* flags cleared per-run; nothing resident to stop but the current await */ }
 
-    func enrich(sourceID: UUID, engine: any TextEngine, embedder: MLXEmbeddingProvider,
-                embedderID: String, interactiveActive: @escaping @Sendable () async -> Bool) async {
+    /// FAST LANE — repair + raw embedding only (embedder, ~ms/chunk). Runs immediately on add,
+    /// never queues behind an LLM upgrade, never yields to chat. Leaves the source SEARCHABLE
+    /// (.embedded) in seconds.
+    func embedRaw(sourceID: UUID, embedder: MLXEmbeddingProvider, embedderID: String) async {
         cancelled.remove(sourceID)
         let ctx = ModelContext(container)
-        let prefixer = ContextualPrefixer(llm: EngineEnrichmentLLM(engine: engine))
-        let summarizer = SectionSummarizer(llm: EngineEnrichmentLLM(engine: engine))
-
         func source() -> Source? {
             try? ctx.fetch(FetchDescriptor<Source>(predicate: #Predicate { $0.id == sourceID })).first
         }
         func stop() -> Bool { cancelled.contains(sourceID) || Task.isCancelled }
         func orderedChunks() -> [Chunk] { source()?.chunks.sorted { $0.orderIndex < $1.orderIndex } ?? [] }
-        func yieldToChat() async { while await interactiveActive() { try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return } } }
-
-        guard let s0 = source() else { return }
-        let docTitle = s0.title
 
         // REPAIR — earlier builds stored un-stripped <think> reasoning into prefixes/summaries
-        // (polluting embeddings + the chat prompt). Null them so the stages below regenerate.
+        // (polluting embeddings + the chat prompt). Null them so the upgrade regenerates.
         var repaired = false
         for chunk in orderedChunks() where chunk.contextPrefix?.contains("<think") == true {
             chunk.contextPrefix = nil
@@ -165,9 +174,6 @@ actor EnrichmentWorker {
             }
         }
 
-        // STAGE A — embed RAW text (embedder only — cheap, milliseconds/chunk, does NOT touch the
-        // chat LLM, so it does NOT yield to chat: the source becomes searchable in seconds even
-        // while the user is chatting). Normalizes .chunked AND .approxChunked.
         for chunk in orderedChunks() {
             if stop() { return }
             guard source() != nil else { return }   // delete race: source gone → abort
@@ -183,6 +189,26 @@ actor EnrichmentWorker {
         if let s = source(), s.ingestState == .chunked || s.ingestState == .approxChunked {
             s.ingestState = .embedded; try? ctx.save()
         }
+    }
+
+    /// SLOW LANE — LLM quality upgrade (contextual prefixes + section summaries), serial queue,
+    /// yields to interactive chat.
+    func upgrade(sourceID: UUID, engine: any TextEngine, embedder: MLXEmbeddingProvider,
+                 embedderID: String, interactiveActive: @escaping @Sendable () async -> Bool) async {
+        cancelled.remove(sourceID)
+        let ctx = ModelContext(container)
+        let prefixer = ContextualPrefixer(llm: EngineEnrichmentLLM(engine: engine))
+        let summarizer = SectionSummarizer(llm: EngineEnrichmentLLM(engine: engine))
+
+        func source() -> Source? {
+            try? ctx.fetch(FetchDescriptor<Source>(predicate: #Predicate { $0.id == sourceID })).first
+        }
+        func stop() -> Bool { cancelled.contains(sourceID) || Task.isCancelled }
+        func orderedChunks() -> [Chunk] { source()?.chunks.sorted { $0.orderIndex < $1.orderIndex } ?? [] }
+        func yieldToChat() async { while await interactiveActive() { try? await Task.sleep(for: .milliseconds(100)); if Task.isCancelled { return } } }
+
+        guard let s0 = source() else { return }
+        let docTitle = s0.title
 
         // STAGE B — contextual prefix + re-embed enriched text.
         for chunk in orderedChunks() {
