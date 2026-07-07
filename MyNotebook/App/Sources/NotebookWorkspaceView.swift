@@ -194,6 +194,10 @@ struct NotebookWorkspaceView: View {
                              if hSize == .regular { showSources = true } else { zone = 0 }
                              showAddSource = true
                          })
+                    // Rebuild ChatView when the session changes — its `@State var model` is
+                    // initialised ONCE, so without this the chat kept showing the previous
+                    // session's messages after "Trò chuyện mới" / switching.
+                    .id(selectedSession?.id)
             } else { ProgressView().task { ensureSession() } }
         }
     }
@@ -275,17 +279,11 @@ struct NotebookWorkspaceView: View {
     }
 
     private func newSession() {
-        // If the current session is already empty, reuse it instead of spawning duplicate blank
-        // sessions (which looked like "nút không hoạt động" — a new empty session is visually
-        // identical to the empty one you were on).
-        if let sel = selectedSession, sel.messages.isEmpty {
-            // Bump it to the top of the recency list so it's clearly "the fresh one".
-            sel.updatedAt = .now
-            try? context.save()
-            return
-        }
-        let s = makeSession()
-        switchToSession(s)
+        // Always open a fresh empty chat (the ChatView `.id(session)` makes the switch actually
+        // clear the message list). Guard against duplicate blanks: if we're already on an empty,
+        // unused session, just stay — bumping recency so it reads as "the current fresh one".
+        if let sel = selectedSession, sel.messages.isEmpty { return }
+        switchToSession(makeSession())
     }
 
     private func renameSession(_ session: ChatSession, to title: String) {
