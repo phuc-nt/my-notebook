@@ -141,12 +141,18 @@ struct NotebookWorkspaceView: View {
     // MARK: - Zones (shared by both layouts; each has a labeled header carrying its primary
     // action — zone-local, never a bare toolbar item that layout composition could swallow)
 
-    /// Sources still being processed. Terminal set = {indexed, failed, approxChunked} —
-    /// approxChunked is terminal-until-a-model-installs (red team: counting it as in-progress
-    /// would show a PERMANENT fake "đang lập chỉ mục" to model-less users).
+    /// Sources not yet SEARCHABLE (pre-embed). Embed-first design: once raw vectors exist
+    /// (.embedded onward) the source is usable — prefix/summaries are a background upgrade.
     private var indexingCount: Int {
         notebook.sources.filter {
-            $0.ingestState != .indexed && $0.ingestState != .failed && $0.ingestState != .approxChunked
+            $0.ingestState == .extracted || $0.ingestState == .chunked
+        }.count
+    }
+
+    /// Usable sources still receiving the background quality upgrade (prefix/summaries).
+    private var enhancingCount: Int {
+        notebook.sources.filter {
+            $0.ingestState == .embedded || $0.ingestState == .prefixed
         }.count
     }
 
@@ -161,7 +167,8 @@ struct NotebookWorkspaceView: View {
                 Text(copyStatus).font(.caption).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.bottom, 4)
             }
-            // Background work is VISIBLE (redesign principle 3): aggregate indexing status.
+            // Background work is VISIBLE (redesign principle 3): blocking indexing vs the
+            // non-blocking background quality upgrade are labeled differently.
             if indexingCount > 0 {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
@@ -170,6 +177,10 @@ struct NotebookWorkspaceView: View {
                     Spacer()
                 }
                 .padding(.horizontal, 12).padding(.bottom, 6)
+            } else if enhancingCount > 0 {
+                Text("Đang nâng cao chất lượng tìm kiếm (\(enhancingCount) nguồn)…")
+                    .font(.caption2).foregroundStyle(.tertiary)
+                    .padding(.horizontal, 12).padding(.bottom, 6)
             }
             Divider()
             SourceListView(notebook: notebook, coordinator: coordinator,

@@ -6,10 +6,16 @@ import IngestKit
 import LLMKit
 
 /// Adapts a TextEngine to IngestKit's EnrichmentLLM (prefix/summarize calls).
+/// Enrichment is a MECHANICAL job — reasoning is pure waste here (a Qwen3-class model "thinks"
+/// 200-500 tokens before every 1-2 sentence prefix → hours per document). We ask the model not
+/// to think (Qwen3 honors the /no_think soft switch; other models ignore it) and ALWAYS strip
+/// any <think> block from the output — un-stripped reasoning was being stored into
+/// contextPrefix, polluting embeddings AND the chat prompt's source text.
 struct EngineEnrichmentLLM: EnrichmentLLM {
     let engine: any TextEngine
     func complete(system: String, user: String) async throws -> String {
-        try await engine.complete(Prompt(system: system, user: user))
+        let out = try await engine.complete(Prompt(system: system + "\n/no_think", user: user))
+        return ReasoningSplitter.answerBody(out)
     }
 }
 
@@ -55,7 +61,10 @@ public final class EnrichmentCoordinator {
     private func needsEnrichment(_ source: Source, currentEmbedder: String?) -> Bool {
         if source.ingestState != .indexed && source.ingestState != .failed
             && source.ingestState != .extracted { return true }
-        return source.chunks.contains { chunkNeedsEmbed($0, currentEmbedder: currentEmbedder) }
+        if source.chunks.contains(where: { chunkNeedsEmbed($0, currentEmbedder: currentEmbedder) }) { return true }
+        // Data repair: earlier builds stored un-stripped <think> reasoning into prefixes/summaries.
+        if source.chunks.contains(where: { $0.contextPrefix?.contains("<think") == true }) { return true }
+        return source.sectionSummaries.contains { $0.summary.contains("<think") || $0.title.contains("<think") }
     }
 
     /// Cancel enrichment for one source; awaited by the delete path BEFORE `context.delete`.
@@ -137,10 +146,30 @@ actor EnrichmentWorker {
         guard let s0 = source() else { return }
         let docTitle = s0.title
 
-        // STAGE A — embed RAW text. Normalize .chunked AND .approxChunked (the real ingest state).
+        // REPAIR — earlier builds stored un-stripped <think> reasoning into prefixes/summaries
+        // (polluting embeddings + the chat prompt). Null them so the stages below regenerate.
+        var repaired = false
+        for chunk in orderedChunks() where chunk.contextPrefix?.contains("<think") == true {
+            chunk.contextPrefix = nil
+            chunk.embeddedWithPrefix = false
+            repaired = true
+        }
+        if let s = source() {
+            for summary in s.sectionSummaries
+            where summary.summary.contains("<think") || summary.title.contains("<think") {
+                ctx.delete(summary); repaired = true
+            }
+            if repaired {
+                if s.ingestState == .indexed || s.ingestState == .prefixed { s.ingestState = .embedded }
+                try? ctx.save()
+            }
+        }
+
+        // STAGE A — embed RAW text (embedder only — cheap, milliseconds/chunk, does NOT touch the
+        // chat LLM, so it does NOT yield to chat: the source becomes searchable in seconds even
+        // while the user is chatting). Normalizes .chunked AND .approxChunked.
         for chunk in orderedChunks() {
             if stop() { return }
-            await yieldToChat()
             guard source() != nil else { return }   // delete race: source gone → abort
             if chunkNeedsEmbed(chunk, currentEmbedder: embedderID), chunk.contextPrefix == nil {
                 if let vec = try? await embedder.embed([chunk.text]).first {

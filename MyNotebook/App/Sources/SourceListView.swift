@@ -182,18 +182,22 @@ struct SourceRowView: View {
         }
     }
 
+    /// "No spinner" states: the source is USABLE (searchable) — embed-first design means
+    /// .embedded/.prefixed are already fully queryable; prefix/summaries are a background
+    /// quality upgrade, not a readiness gate.
     private var isTerminal: Bool {
-        source.ingestState == .indexed || source.ingestState == .failed
-            || source.ingestState == .approxChunked   // terminal until a model installs
+        switch source.ingestState {
+        case .indexed, .failed, .approxChunked, .embedded, .prefixed: return true
+        default: return false
+        }
     }
 
     private var stateLabel: String {
         switch source.ingestState {
         case .extracted: return "Đang xử lý…"
-        case .approxChunked: return "Đã sẵn sàng (chưa làm giàu — cần mô hình)"
-        case .chunked: return "Đang làm giàu dữ liệu…"
-        case .prefixed: return "Đang tạo tóm tắt…"
-        case .embedded: return "Đang lập chỉ mục…"
+        case .approxChunked: return "Đã sẵn sàng (cơ bản — cài mô hình để nâng cao)"
+        case .chunked: return "Đang lập chỉ mục…"
+        case .embedded, .prefixed: return "Đã sẵn sàng · đang nâng cao chất lượng"
         case .indexed: return "Đã sẵn sàng"
         case .failed: return "Lỗi xử lý"
         }
@@ -201,7 +205,7 @@ struct SourceRowView: View {
 
     private var stateColor: Color {
         switch source.ingestState {
-        case .indexed, .approxChunked: return .green
+        case .indexed, .approxChunked, .embedded, .prefixed: return .green
         case .failed: return .red
         default: return .secondary
         }
