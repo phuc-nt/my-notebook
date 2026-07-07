@@ -68,6 +68,17 @@ public final class EngineHost {
         // Cancel any in-flight enrichment before swapping engines (RAM-guard + stale-write safety).
         if engine != nil { await beforeReload?() }
 
+        // RELEASE the current engine + embedder BEFORE downloading/loading the new one. On iOS the
+        // per-app memory limit is tight (~a few GB); keeping the old model resident while loading
+        // the new one pushed 4B + a second model past the limit → jetsam (the "đổi sang crash").
+        // Dropping the strong refs lets the old model's memory free first.
+        if engine != nil {
+            self.engine = nil
+            self.embedder = nil
+            self.loadedModelID = nil
+            state = .idle
+        }
+
         // Disk-space precheck: need ~1.2× the model size free.
         if let free = Self.freeDiskBytes(), free < Int64(entry.sizeGB * 1.2 * 1_000_000_000) {
             state = .failed("Không đủ dung lượng đĩa cho mô hình (\(String(format: "%.1f", entry.sizeGB))GB).")

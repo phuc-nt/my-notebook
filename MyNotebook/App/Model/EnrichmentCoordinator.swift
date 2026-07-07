@@ -35,6 +35,9 @@ public final class EnrichmentCoordinator {
     private var activeOrQueued: Set<UUID> = []
     private var queue: [UUID] = []
     private var consumer: Task<Void, Never>?
+    /// Fast-lane embed tasks (fire immediately, outside the serial consumer) — tracked so a model
+    /// swap can cancel + await them before releasing the embedder they hold.
+    private var embedTasks: [Task<Void, Never>] = []
     private let worker: EnrichmentWorker
 
     public init(container: ModelContainer, host: EngineHost) {
@@ -52,9 +55,11 @@ public final class EnrichmentCoordinator {
         if activeOrQueued.contains(sourceID) { return }   // single-flight (no await between check+insert)
         activeOrQueued.insert(sourceID)
         let w = worker
-        Task { [weak self] in
+        let task = Task { [weak self] in
             await w.embedRaw(sourceID: sourceID, embedder: emb, embedderID: emb.embedderID)
             guard let self else { return }
+            self.embedTasks.removeAll { $0.isCancelled }
+            if Task.isCancelled { self.activeOrQueued.remove(sourceID); return }
             // Source is now searchable. Queue the LLM upgrade if a chat engine exists.
             if self.host.engine != nil {
                 self.queue.append(sourceID)
@@ -63,6 +68,7 @@ public final class EnrichmentCoordinator {
                 self.activeOrQueued.remove(sourceID)
             }
         }
+        embedTasks.append(task)
     }
 
     public func enqueueResumable(_ notebook: Notebook) {
@@ -88,10 +94,17 @@ public final class EnrichmentCoordinator {
         await worker.cancel(sourceID: sourceID)
     }
 
-    /// Cancel everything (model swap/delete). Awaits the consumer + worker stopping.
+    /// Cancel everything (model swap/delete). Awaits the consumer, the fast-lane embed tasks, AND
+    /// the worker stopping — so nothing still holds the old engine/embedder when EngineHost
+    /// releases them for a swap (else a live task uses a freed model → crash).
     public func cancelAll() async {
         queue.removeAll()
         await worker.cancelAll()
+        // Fast-lane embed tasks hold the embedder — cancel + await before the swap frees it.
+        let tasks = embedTasks
+        embedTasks.removeAll()
+        for t in tasks { t.cancel() }
+        for t in tasks { _ = await t.value }
         consumer?.cancel()
         _ = await consumer?.value
         consumer = nil
