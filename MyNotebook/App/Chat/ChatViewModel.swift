@@ -30,10 +30,16 @@ final class ChatViewModel {
     private let context: ModelContext
     private let notebook: Notebook
     private let session: ChatSession
-    private let engine: (any TextEngine)?
-    private let embedder: MLXEmbeddingProvider?
-    /// Optional host — bracket each turn so background enrichment yields to interactive chat.
-    private weak var host: EngineHost?
+    /// The engine/embedder come from `host` LIVE (not a snapshot) so a model installed AFTER this
+    /// VM was built is picked up without rebuilding — the earlier snapshot left the chat stuck on
+    /// "Cần cài mô hình AI" until a rebuild that didn't always happen.
+    private var engine: (any TextEngine)? { host?.engine ?? snapshotEngine }
+    private var embedder: MLXEmbeddingProvider? { host?.embedder ?? snapshotEmbedder }
+    private let snapshotEngine: (any TextEngine)?
+    private let snapshotEmbedder: MLXEmbeddingProvider?
+    /// Host bracket each turn so background enrichment yields to interactive chat. Held strongly:
+    /// host outlives every VM and never retains a VM, so no cycle.
+    private let host: EngineHost?
 
     /// Handle to the in-flight turn so it can be cancelled+awaited before the owning session is
     /// deleted or switched away from. Without this a detached generation would complete and write
@@ -45,8 +51,8 @@ final class ChatViewModel {
         self.context = context
         self.notebook = notebook
         self.session = session
-        self.engine = engine
-        self.embedder = embedder
+        self.snapshotEngine = engine
+        self.snapshotEmbedder = embedder
         self.host = host
     }
 

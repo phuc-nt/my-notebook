@@ -47,11 +47,26 @@ public actor MLXTextEngine: TextEngine {
     public static func isCached(_ entry: ModelEntry) -> Bool {
         guard let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
                                                       appropriateFor: nil, create: false) else { return false }
-        let dir = docs.appendingPathComponent("huggingface/models/\(entry.hfRepo)", isDirectory: true)
-        // A real snapshot has weight files; an empty/half dir shouldn't count.
-        guard let items = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return false }
-        return items.contains { $0.hasSuffix(".safetensors") }
-            || items.contains("config.json")
+        // swift-transformers stores snapshots at Documents/huggingface/<type>/<repo.id>. Check the
+        // usual "models/" location, and a couple of fallbacks in case the type segment differs.
+        let candidates = [
+            docs.appendingPathComponent("huggingface/models/\(entry.hfRepo)", isDirectory: true),
+            docs.appendingPathComponent("huggingface/\(entry.hfRepo)", isDirectory: true),
+        ]
+        for dir in candidates where hasWeights(at: dir) { return true }
+        return false
+    }
+
+    private static func hasWeights(at dir: URL) -> Bool {
+        // A real snapshot has safetensors + config; an empty/half dir must not count.
+        guard let en = FileManager.default.enumerator(atPath: dir.path) else { return false }
+        var hasConfig = false, hasWeights = false
+        for case let f as String in en {
+            if f.hasSuffix(".safetensors") { hasWeights = true }
+            if f.hasSuffix("config.json") { hasConfig = true }
+            if hasConfig && hasWeights { return true }
+        }
+        return hasConfig && hasWeights
     }
 
     public nonisolated func stream(_ prompt: Prompt) -> AsyncThrowingStream<String, Error> {

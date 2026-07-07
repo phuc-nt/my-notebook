@@ -201,11 +201,10 @@ struct NotebookWorkspaceView: View {
                              if hSize == .regular { showSources = true } else { zone = 0 }
                              showAddSource = true
                          })
-                    // Rebuild ChatView when the session OR the loaded model changes — its
-                    // `@State var model` is initialised once, so without this the chat kept the
-                    // previous session's messages after switching AND kept a stale nil-engine VM
-                    // after installing a model (showing "Cần cài mô hình AI" despite a ready model).
-                    .id("\(selectedSession?.id.uuidString ?? "none")-\(engineHost.loadedModelID ?? "no-model")")
+                    // Rebuild ChatView per SESSION so switching clears the message list. The model
+                    // no longer needs to be in the id — ChatViewModel reads engine LIVE from the
+                    // host, so installing a model updates hasModel without a rebuild.
+                    .id(selectedSession?.id)
             } else { ProgressView().task { ensureSession() } }
         }
     }
