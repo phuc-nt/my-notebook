@@ -39,7 +39,7 @@ struct AppRootView: View {
             }
         }
         #if DEBUG
-        .overlay(alignment: .bottomTrailing) { MemoryOverlay() }   // bottom: never covers toolbar
+        .overlay(alignment: .top) { MemoryOverlay() }   // top-center: clear of toolbar + input bar
         #endif
         .task {
             // Decide once, after the first notebooks load resolves. A restored-backup install has

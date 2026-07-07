@@ -49,6 +49,11 @@ struct ModelManagerView: View {
             Section {
                 LabeledContent("RAM máy nhận diện", value: "\(host.capabilities.physicalRAMGB)GB")
                     .font(.caption)
+                #if DEBUG
+                let e = ModelCatalog.llms.first { $0.id == host.loadedModelID } ?? ModelCatalog.llms[0]
+                LabeledContent("Cache \(e.hfRepo)", value: MLXTextEngine.isCached(e) ? "CÓ" : "KHÔNG")
+                    .font(.caption2).foregroundStyle(.secondary)
+                #endif
             }
             currentSection
             catalogSection

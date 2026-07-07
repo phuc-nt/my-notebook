@@ -45,20 +45,31 @@ public actor MLXTextEngine: TextEngine {
     /// swift-transformers stores snapshots under Documents/huggingface/models/<repo>. Used for
     /// launch autoload — only auto-load an already-downloaded model, never trigger a silent fetch.
     public static func isCached(_ entry: ModelEntry) -> Bool {
+        cachedRepoDir(for: entry) != nil
+    }
+
+    /// Locate the on-disk snapshot dir for a model repo, if fully downloaded. swift-transformers
+    /// stores under Documents/huggingface/<type>/<repo.id>, but the exact type segment / container
+    /// path can vary — so we search the whole `huggingface` tree for a directory whose path ends
+    /// with the repo id AND contains both a config.json and .safetensors weights.
+    static func cachedRepoDir(for entry: ModelEntry) -> URL? {
         guard let docs = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
-                                                      appropriateFor: nil, create: false) else { return false }
-        // swift-transformers stores snapshots at Documents/huggingface/<type>/<repo.id>. Check the
-        // usual "models/" location, and a couple of fallbacks in case the type segment differs.
-        let candidates = [
-            docs.appendingPathComponent("huggingface/models/\(entry.hfRepo)", isDirectory: true),
-            docs.appendingPathComponent("huggingface/\(entry.hfRepo)", isDirectory: true),
-        ]
-        for dir in candidates where hasWeights(at: dir) { return true }
-        return false
+                                                      appropriateFor: nil, create: false) else { return nil }
+        let root = docs.appendingPathComponent("huggingface", isDirectory: true)
+        // Fast path: the documented location.
+        let direct = root.appendingPathComponent("models/\(entry.hfRepo)", isDirectory: true)
+        if hasWeights(at: direct) { return direct }
+        // Fallback: walk the tree for "<…>/<hfRepo>" holding real weights.
+        let repoTail = entry.hfRepo   // e.g. "mlx-community/Qwen3-4B-4bit"
+        guard let en = FileManager.default.enumerator(at: root,
+                includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return nil }
+        for case let url as URL in en {
+            if url.path.hasSuffix(repoTail), hasWeights(at: url) { return url }
+        }
+        return nil
     }
 
     private static func hasWeights(at dir: URL) -> Bool {
-        // A real snapshot has safetensors + config; an empty/half dir must not count.
         guard let en = FileManager.default.enumerator(atPath: dir.path) else { return false }
         var hasConfig = false, hasWeights = false
         for case let f as String in en {
@@ -68,6 +79,24 @@ public actor MLXTextEngine: TextEngine {
         }
         return hasConfig && hasWeights
     }
+
+    #if DEBUG
+    /// Prints where we looked and what exists, so the real hub cache path can be confirmed on device.
+    public static func logCacheProbe(for entry: ModelEntry) {
+        let fm = FileManager.default
+        func listing(_ label: String, _ dir: URL) {
+            let items = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
+            print("‹cache-probe› \(label): \(dir.path) -> \(items.prefix(12))")
+        }
+        for base: FileManager.SearchPathDirectory in [.documentDirectory, .applicationSupportDirectory, .cachesDirectory] {
+            if let root = try? fm.url(for: base, in: .userDomainMask, appropriateFor: nil, create: false) {
+                listing("\(base.rawValue)", root)
+                listing("\(base.rawValue)/huggingface", root.appendingPathComponent("huggingface"))
+            }
+        }
+        print("‹cache-probe› isCached(\(entry.hfRepo)) = \(isCached(entry)); found = \(cachedRepoDir(for: entry)?.path ?? "nil")")
+    }
+    #endif
 
     public nonisolated func stream(_ prompt: Prompt) -> AsyncThrowingStream<String, Error> {
         let text: String

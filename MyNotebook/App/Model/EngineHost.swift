@@ -101,8 +101,11 @@ public final class EngineHost {
     public func autoloadLastModelIfCached() async {
         guard case .idle = state,
               let id = UserDefaults.standard.string(forKey: Self.lastModelKey),
-              let entry = ModelCatalog.llms.first(where: { $0.id == id }),
-              MLXTextEngine.isCached(entry) else { return }
+              let entry = ModelCatalog.llms.first(where: { $0.id == id }) else { return }
+        #if DEBUG
+        MLXTextEngine.logCacheProbe(for: entry)   // one-line diagnostic to find the real cache path
+        #endif
+        guard MLXTextEngine.isCached(entry) else { return }
         await load(entry)
     }
 
