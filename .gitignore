@@ -25,3 +25,8 @@ MyNotebook/build/
 
 # hook logs
 .claude/hooks/.logs/
+
+# Internal / non-published working folders (excluded from the public repo)
+.claude/
+plans/
+docs/references/
