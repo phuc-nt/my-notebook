@@ -20,4 +20,23 @@ public enum MLXRuntime {
 
     /// Current MLX-allocated memory (active + cache), bytes — for diagnostics.
     public static var allocatedBytes: Int { MLX.GPU.activeMemory + MLX.GPU.cacheMemory }
+
+    /// After a model is released, wait (bounded) for MLX's memory to actually drop before loading
+    /// the next one. On RAM-limited iOS a single `clearCache()` + fixed sleep is a guess: the old
+    /// `MLXTextEngine` actor / `ModelContainer` is freed by ARC asynchronously and an in-flight
+    /// stream can still retain it, so its Metal buffers may still be resident when the next 4B
+    /// model loads → two models co-resident → jetsam. This polls `activeMemory` (live weights, NOT
+    /// the reclaimable cache) until it settles below `settleBytes` or `timeout` elapses, clearing
+    /// the cache each iteration. Returns the final active byte count so the caller can log/decide.
+    public static func drainAfterRelease(settleBytes: Int, timeout: TimeInterval = 6,
+                                         poll: TimeInterval = 0.15) async -> Int {
+        var elapsed: TimeInterval = 0
+        MLX.GPU.clearCache()
+        while MLX.GPU.activeMemory > settleBytes && elapsed < timeout {
+            try? await Task.sleep(for: .seconds(poll))
+            elapsed += poll
+            MLX.GPU.clearCache()
+        }
+        return MLX.GPU.activeMemory
+    }
 }

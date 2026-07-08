@@ -102,10 +102,17 @@ public actor MLXTextEngine: TextEngine {
             text = prompt.user
         }
         return AsyncThrowingStream { continuation in
-            // Retain the actor for the generation's duration: a stream that outlives its only
-            // owner should still finish, not silently drop when the engine is deallocated. The
-            // loaded model is app-lifetime; a strong capture here avoids a silent-empty result.
-            let task = Task {
+            // Capture the actor WEAKLY. A strong capture here pins the engine actor (and its multi-GB
+            // ModelContainer) for as long as the generation Task is alive — and on a model swap the
+            // app nils its only other ref, expecting ARC to free the old model. If any stream Task
+            // outlives its consumer (early exit, an un-awaited retrieval sub-call, a continuation
+            // whose termination handler lingers), a strong self would keep the old model resident,
+            // its weights never leave MLX activeMemory, and loading the next 4B model co-resides two
+            // models → jetsam (observed: after a chat turn the old engine's `deinit` never fired and
+            // the pre-load memory drain stayed pinned at ~2.3GB). Weak self makes that impossible:
+            // once the app drops the engine, an orphaned stream finishes empty instead of pinning it.
+            let task = Task { [weak self] in
+                guard let self else { continuation.finish(); return }
                 do {
                     try await self.run(text: text, into: continuation)
                     continuation.finish()

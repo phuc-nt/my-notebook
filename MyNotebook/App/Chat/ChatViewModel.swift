@@ -33,6 +33,12 @@ final class ChatViewModel {
     /// The engine/embedder come from `host` LIVE (not a snapshot) so a model installed AFTER this
     /// VM was built is picked up without rebuilding — the earlier snapshot left the chat stuck on
     /// "Cần cài mô hình AI" until a rebuild that didn't always happen.
+    ///
+    /// CRITICAL (iOS jetsam on model swap): when a `host` exists we must NOT also hold the snapshot.
+    /// The snapshot is a strong `let` ref to the engine actor; if the VM kept it while a notebook is
+    /// open, swapping models could nil `host.engine` yet the old engine actor would stay alive here,
+    /// so its weights never free, the pre-load memory drain times out, and two 4B models co-reside →
+    /// jetsam. The snapshot is therefore only a test seam used when there is no host.
     private var engine: (any TextEngine)? { host?.engine ?? snapshotEngine }
     private var embedder: MLXEmbeddingProvider? { host?.embedder ?? snapshotEmbedder }
     private let snapshotEngine: (any TextEngine)?
@@ -51,8 +57,10 @@ final class ChatViewModel {
         self.context = context
         self.notebook = notebook
         self.session = session
-        self.snapshotEngine = engine
-        self.snapshotEmbedder = embedder
+        // Drop the snapshot when a host is present so the VM never pins the old engine actor across
+        // a model swap (see the `engine` computed property). Snapshot survives only as a test seam.
+        self.snapshotEngine = host == nil ? engine : nil
+        self.snapshotEmbedder = host == nil ? embedder : nil
         self.host = host
     }
 

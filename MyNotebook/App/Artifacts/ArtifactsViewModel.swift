@@ -16,12 +16,19 @@ final class ArtifactsViewModel {
 
     private let context: ModelContext
     private let notebook: Notebook
-    private let engine: (any TextEngine)?
+    /// Read the engine LIVE from the host (never snapshot it). A stored `let` engine here would pin
+    /// the engine actor for the whole notebook session, so a model swap could not free the old
+    /// model's weights → two models co-resident on a RAM-tight iPad → jetsam. `snapshotEngine` is a
+    /// test seam used only when there is no host.
+    private let host: EngineHost?
+    private let snapshotEngine: (any TextEngine)?
+    private var engine: (any TextEngine)? { host?.engine ?? snapshotEngine }
 
-    init(context: ModelContext, notebook: Notebook, engine: (any TextEngine)?) {
+    init(context: ModelContext, notebook: Notebook, engine: (any TextEngine)?, host: EngineHost? = nil) {
         self.context = context
         self.notebook = notebook
-        self.engine = engine
+        self.host = host
+        self.snapshotEngine = host == nil ? engine : nil
     }
 
     var hasEngine: Bool { engine != nil }

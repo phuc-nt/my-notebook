@@ -92,7 +92,7 @@ struct NotebookWorkspaceView: View {
                 bind(to: current)
             }
             artifactsModel = ArtifactsViewModel(context: context, notebook: notebook,
-                                                engine: engineHost.engine)
+                                                engine: engineHost.engine, host: engineHost)
         }
         .onChange(of: hSize) { _, new in
             // Rotating an iPad to portrait (regular→compact) auto-hides the side panels so chat

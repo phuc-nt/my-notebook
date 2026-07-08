@@ -79,13 +79,18 @@ public final class EngineHost {
             self.engine = nil
             self.embedder = nil
             self.loadedModelID = nil
-            state = .idle
-            // CRITICAL on iOS: dropping the Swift refs does NOT return MLX's GPU buffer cache to
-            // the OS — the old model's Metal buffers stay resident, so loading the next model
-            // co-resides two models and jetsams the app (the "đổi sang crash" on the 8GB iPad).
-            // Explicitly release the cache, then let the allocator settle before loading.
-            MLXRuntime.releaseGPUCache()
-            try? await Task.sleep(for: .milliseconds(300))
+            state = .loading("Đang giải phóng bộ nhớ…")
+            // CRITICAL on iOS: dropping the Swift refs does NOT immediately return the old model's
+            // memory — the MLXTextEngine actor / ModelContainer is freed by ARC asynchronously (an
+            // in-flight stream can still retain it), and MLX's GPU buffer cache is not returned to
+            // the OS on ref drop. Loading the next 4B model while the old one is still resident
+            // co-resides two models past the per-app limit → jetsam (the "đổi qua lại … crash").
+            // A fixed sleep is a guess; instead WAIT for live weight memory to actually drop below
+            // ~0.5GB (embedder-sized headroom) before loading, so the two models never overlap.
+            // Wait for the old model's live weights to actually leave MLX activeMemory before
+            // loading the next one, so two multi-GB models never co-reside → jetsam. A fixed sleep
+            // is a guess (ARC frees the actor asynchronously); polling the real number is not.
+            _ = await MLXRuntime.drainAfterRelease(settleBytes: 500 * 1024 * 1024, timeout: 12)
         }
 
         // Disk-space precheck: need ~1.2× the model size free.
