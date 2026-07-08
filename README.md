@@ -46,6 +46,7 @@ máy và nêu lý do.
 
 - [Hướng dẫn sử dụng (người dùng)](docs/user-guide.md)
 - [Hướng dẫn cài đặt](MyNotebook/Distribution/INSTALL-GUIDE.md)
+- [Mô hình khuyên dùng theo thiết bị](docs/model-recommendations.md)
 - [Câu hỏi thường gặp](docs/faq.md)
 - [Ghi chú phát hành](docs/release-notes.md)
 - Tài liệu kỹ thuật: `docs/` (ý tưởng dự án, tài liệu tham chiếu, v.v.)

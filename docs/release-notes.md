@@ -32,7 +32,7 @@
 |---|---|---|
 | **macOS** | Apple Silicon (M1+), macOS 26+ | Đầu tiên, được test kỹ |
 | **iPad** | iPadOS 26+, chip Apple (iPad Pro M4 8GB+) | 8GB iPad Pro M4 chạy Qwen3 4B |
-| **iPhone** | iOS 26+ | Mô hình nhỏ hơn (Qwen3 1.7B, Gemma 4 E2B) |
+| **iPhone** | iOS 26+ | Khuyên Qwen3 1.7B (đo trên iPhone 16 8GB); Gemma 4 E2B chat bị crash trên iPhone — xem `model-recommendations.md` |
 
 ---
 
@@ -66,6 +66,8 @@
 | **Qwen3 8B** | 4.5 GB | 16 GB | Mac | — | ⭐⭐⭐⭐⭐ |
 
 **Lưu ý:** Qwen3 4B chạy tốt trên iPad Pro M4 8GB (peak ~4.7GB), gần ngưỡng RAM.
+
+**Lưu ý iPhone:** cùng 8GB nhưng iPhone chịu tải per-app thấp hơn iPad. Đo trên iPhone 16: Qwen3 1.7B (~1.7GB) chạy tốt; Gemma 4 E2B chiếm ~3.1GB lúc idle và **crash khi chat**. Trên iPhone khuyên Qwen3 1.7B. Ứng dụng không chặn cài mô hình lớn — user tự thử giới hạn máy mình. Chi tiết: `model-recommendations.md`.
 
 ---
 

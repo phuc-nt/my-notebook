@@ -56,18 +56,24 @@ trước khi nạp mô hình mới.
 
 ---
 
-## iPhone (8 GB — vd iPhone 16 / dòng A18) — ĐANG KIỂM TRA
+## iPhone (8 GB — vd iPhone 16 / dòng A18) — ĐÃ KIỂM TRA THỰC TẾ
 
-**Khuyên dùng khởi điểm: Gemma 4 E2B (cân bằng).**
+**Khuyên dùng: Qwen3 1.7B (nhỏ, cho iPhone).**
 
-- iPhone có giới hạn bộ nhớ cho mỗi ứng dụng chặt hơn iPad dù cùng dung lượng RAM
-  danh nghĩa, nên khởi đầu với mô hình cỡ ~1.6 GB an toàn hơn.
-- **Qwen3 1.7B** nếu ưu tiên tốc độ / máy nóng.
-- **Qwen3 4B** (cần 8 GB): về lý thuyết máy đủ RAM, nhưng iPhone quản bộ nhớ chặt —
-  **cần kiểm tra thực tế** trước khi khuyên dùng chính thức trên iPhone. Mục này sẽ
-  cập nhật sau khi đo trên máy thật.
+- Đo thực tế trên iPhone 16: RAM ~1700 MB, trò chuyện mượt, ổn định.
+- Đây là lựa chọn an toàn nhất cho iPhone.
 
-> Trạng thái: đang build + cài lên iPhone 16 để đo RAM/tốc độ và chốt khuyến nghị.
+**Đo thực tế — vì sao KHÔNG khuyên các bản lớn hơn trên iPhone 8 GB:**
+- **Gemma 4 E2B:** dù file chỉ 1.6 GB, khi nạp trên iPhone đã chiếm ~3.1 GB RAM lúc
+  chưa chat (peak ~3.2 GB); **bắt đầu trò chuyện là crash**. iPhone giới hạn bộ nhớ
+  cho mỗi ứng dụng chặt hơn iPad dù cùng RAM danh nghĩa — nên mô hình "cân bằng" này
+  vượt trần trên iPhone. (Trên iPad 8 GB thì Gemma E2B chạy tốt.)
+- **Qwen3 4B:** nặng hơn nữa — không khuyên dùng trên iPhone 8 GB.
+
+**Ứng dụng KHÔNG chặn** bạn cài các mô hình lớn trên iPhone: nếu máy bạn (đời mới hơn,
+quản bộ nhớ khác) chịu được, cứ thử. Nhưng theo đo đạc trên iPhone 16, **chỉ Qwen3 1.7B
+là chạy trò chuyện ổn định**. Nếu một mô hình lớn hơn crash khi chat, hãy đổi lại về
+Qwen3 1.7B (đổi lại chạy được ngay).
 
 ---
 
@@ -101,7 +107,14 @@ dùng bản nhỏ, tổng hợp/khó dùng bản lớn.
 
 ---
 
-## Câu hỏi mở
+## Tóm tắt thực nghiệm (đo trên máy thật)
 
-- Khuyến nghị chính thức cho iPhone 8 GB (Gemma 4 E2B vs Qwen3 4B) — chờ số đo trên
-  iPhone 16 thật để chốt.
+| Máy | Mô hình | Kết quả |
+|---|---|---|
+| iPad Pro M4 8 GB | Qwen3 4B | ✅ Chat OK, đỉnh ~3.2 GB |
+| iPad Pro M4 8 GB | Gemma 4 E2B ↔ Qwen3 4B (đổi qua lại + chat) | ✅ Không crash (sau fix) |
+| iPhone 16 8 GB | Qwen3 1.7B | ✅ Chat OK, RAM ~1.7 GB |
+| iPhone 16 8 GB | Gemma 4 E2B | ❌ Idle ~3.1 GB, chat là crash |
+
+Điểm mấu chốt: **cùng 8 GB RAM danh nghĩa nhưng iPhone chịu tải per-app thấp hơn iPad**.
+Ứng dụng để ngỏ cho user tự thử, không chặn theo thiết bị.
