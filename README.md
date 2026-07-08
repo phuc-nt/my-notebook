@@ -38,16 +38,16 @@ máy và nêu lý do.
 
 ## Bắt đầu nhanh
 
-1. Cài ứng dụng (xem [Hướng dẫn cài đặt](MyNotebook/Distribution/HUONG-DAN-CAI-DAT.md)).
+1. Cài ứng dụng (xem [Hướng dẫn cài đặt](MyNotebook/Distribution/INSTALL-GUIDE.md)).
 2. Lần đầu mở, làm theo **hướng dẫn từng bước**: cài "Bộ não AI" → tạo sổ tay → thêm nguồn → hỏi.
-3. Xem [Hướng dẫn sử dụng](docs/huong-dan-su-dung.md) để dùng hết tính năng.
+3. Xem [Hướng dẫn sử dụng](docs/user-guide.md) để dùng hết tính năng.
 
 ## Tài liệu
 
-- [Hướng dẫn sử dụng (người dùng)](docs/huong-dan-su-dung.md)
-- [Hướng dẫn cài đặt](MyNotebook/Distribution/HUONG-DAN-CAI-DAT.md)
-- [Câu hỏi thường gặp](docs/cau-hoi-thuong-gap.md)
-- [Ghi chú phát hành](docs/ghi-chu-phat-hanh.md)
+- [Hướng dẫn sử dụng (người dùng)](docs/user-guide.md)
+- [Hướng dẫn cài đặt](MyNotebook/Distribution/INSTALL-GUIDE.md)
+- [Câu hỏi thường gặp](docs/faq.md)
+- [Ghi chú phát hành](docs/release-notes.md)
 - Tài liệu kỹ thuật: `docs/` (ý tưởng dự án, tài liệu tham chiếu, v.v.)
 
 ## Quyền riêng tư & bảo mật

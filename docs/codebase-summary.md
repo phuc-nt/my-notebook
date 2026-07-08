@@ -1,6 +1,6 @@
 # MyNotebook Codebase Summary
 
-> Last updated: 2026-07-07  
+> Last updated: 2026-07-08  
 > Scope: macOS 26+ / iOS 26+ Swift 6.2 / SwiftUI / SwiftData  
 > Status: Shipped beta; multi-session notebook with offline LLM inference
 
@@ -120,7 +120,7 @@ Manages the on-device inference engine lifecycle: model downloads, RAM budgeting
 **Model Lifecycle**:
 - EngineHost manages state (idle/loading/downloading/ready/failed).
 - RAM guard enforces combined chat-model + embedder budget (60% of physical RAM).
-- Before swapping models: MLXRuntime.releaseGPUCache() + 300ms settle to free old model's Metal buffers (prevents jetsam on iOS).
+- Before swapping models: cancel/await background enrichment, drop the old engine refs, then MLXRuntime.drainAfterRelease() polls MLX.GPU.activeMemory until the old model's weights actually leave RAM before loading the next one (a fixed sleep is insufficient — ARC frees the actor asynchronously). No engine holder may snapshot the engine (ChatViewModel + ArtifactsViewModel read it live from the host) and MLXTextEngine.stream() captures self weakly, so no chat turn keeps the old model resident → two 4B models never co-reside → no jetsam on RAM-tight iOS.
 - EngineLifecycle.admit() checks minRAMGB with +1GB tolerance (accounts for iOS under-reporting).
 
 **Embedders**:

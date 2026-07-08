@@ -109,4 +109,4 @@ Bấm **chip Bộ não AI** bất cứ lúc nào → cửa sổ quản lý mô h
 - **Cần Internet không?** Chỉ khi tải mô hình lần đầu hoặc thêm liên kết web. Còn lại hoàn toàn
   ngoại tuyến.
 - **Dữ liệu có bị gửi đi đâu không?** Không. Mọi thứ ở trên máy bạn.
-- Xem thêm [Câu hỏi thường gặp](cau-hoi-thuong-gap.md).
+- Xem thêm [Câu hỏi thường gặp](faq.md).

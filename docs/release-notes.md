@@ -1,7 +1,7 @@
 # MyNotebook — Ghi Chú Phát Hành (Nội Bộ Dev)
 
 > Phiên bản: Dùng thử nội bộ (internal dev build)  
-> Cập nhật: 2026-07-07  
+> Cập nhật: 2026-07-08  
 > Trạng thái: Khả dụng — macOS + iOS/iPadOS
 
 ---
@@ -117,7 +117,7 @@
 
 ### Hành vi hiện tại
 - **Blok suy luận collapsible:** Qwen3-class models sản xuất `<think>…</think>` trước câu trả lời. Suy luận được lưu (hiển thị theo dõi được) nhưng **không** xuất hiện trong câu trả lời cuối hoặc trích dẫn.
-- **Qwen3 4B trên 8GB iPad:** Gần ngưỡng RAM — hoạt động ổn định nhưng không có dư địa cho các ứng dụng khác cùng lúc.
+- **Qwen3 4B trên 8GB iPad:** Gần ngưỡng RAM — hoạt động ổn định nhưng không có dư địa cho các ứng dụng khác cùng lúc. Việc đổi qua lại giữa hai mô hình cỡ 4B (kể cả khi đang mở sổ tay + đã trò chuyện) đã được kiểm tra trên iPad Pro M4 8GB và **không còn crash**; khi đổi, mô hình cũ được giải phóng hoàn toàn trước khi nạp mô hình mới nên hai mô hình không bao giờ cùng nằm trong RAM.
 - **Tải mô hình lần đầu:** Chậm (tùy tốc độ Internet), có thể mất vài phút.
 - **Không auto-update mô hình:** Người dùng cài mà không cập nhật tự động.
 - **Ngoại tuyến ngoài khi tải:** Chỉ cần Internet khi tải mô hình hoặc thêm liên kết web; phần còn lại hoàn toàn offline.
@@ -136,6 +136,7 @@ Trước khi phát hành, cần xác nhận:
 - [ ] Chạy trên iPad Pro (iPadOS 26+), bao gồm cả 8GB M4.
 - [ ] Chạy trên iPhone (iOS 26+) với Qwen3 1.7B hoặc Gemma 4 E2B.
 - [ ] Tải mô hình thành công; chạy chat + tìm kiếm không bị crash.
+- [x] Đổi qua lại mô hình (Gemma 4 E2B ↔ Qwen3 4B) khi đang mở sổ tay + đã trò chuyện, không crash (đã kiểm tra iPad Pro M4 8GB).
 - [ ] Sao lưu / khôi phục dữ liệu hoạt động.
 - [ ] Trích dẫn chính xác (không bị lỗi off-by-one).
 - [ ] OCR PDF scan hoạt động.

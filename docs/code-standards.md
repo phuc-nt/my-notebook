@@ -1,6 +1,6 @@
 # MyNotebook Code Standards & Patterns
 
-> Last updated: 2026-07-07  
+> Last updated: 2026-07-08  
 > Audience: Developers, contributors  
 > Scope: Style, architecture patterns, testing conventions
 
@@ -281,6 +281,44 @@ MyNotebook/App/
 - **Profile with Xcode Instruments**: Memory graph debugger for leaks.
 - **Lazy load images**: Use `@StateObject` for heavy computations.
 - **Chunk size**: Default 512 tokens; monitor memory with MemoryFootprintLogger (DEBUG builds).
+
+### On-Device Model Swap (MLX, RAM-tight iOS) — HARD-WON
+
+Swapping a multi-GB MLX model on an 8GB iPad jetsams the app if the OLD model is still
+resident when the NEW one loads (two 4B models exceed the per-app limit). The failure is
+**always jetsam** — no Swift crash log — so instrument, don't guess. Rules:
+
+- **Never snapshot the engine into a view model.** A stored `let engine: any TextEngine`
+  pins the engine actor (and its `ModelContainer`) for the owner's lifetime, so the swap
+  cannot free the old model. Read the engine LIVE from the host each time:
+  ```swift
+  private var engine: (any TextEngine)? { host?.engine ?? snapshotEngine }  // snapshot = test seam only
+  init(..., host: EngineHost? = nil) { self.snapshotEngine = host == nil ? engine : nil }
+  ```
+  Applies to EVERY holder: ChatViewModel, ArtifactsViewModel, any future consumer.
+- **Capture `self` weakly in the engine's stream Task.** A strong capture lets any orphaned
+  stream (early exit, lingering continuation handler, un-awaited sub-call) keep the actor
+  alive across a swap. Weak self makes an orphaned stream finish empty instead of pinning
+  the model:
+  ```swift
+  let task = Task { [weak self] in
+      guard let self else { continuation.finish(); return }
+      ...
+  }
+  ```
+- **Drain, don't sleep.** Before loading the new model, poll `MLX.GPU.activeMemory` until it
+  actually drops below an embedder-sized floor (`MLXRuntime.drainAfterRelease`). A fixed
+  `Task.sleep` is a guess; ARC frees the actor asynchronously and an in-flight stream can
+  delay it. `MLX.GPU.clearCache()` alone frees only the reclaimable CACHE pool, NOT live
+  weights in `activeMemory`.
+- **Cancel + await background work first.** `EngineHost.beforeReload` awaits
+  `EnrichmentCoordinator.cancelAll()` so no enrichment task holds the old engine at swap time.
+- **Gate the UI.** Disable "Đổi sang" while a chat turn streams (`interactiveTurns > 0`) — a
+  mid-stream swap co-resides models by construction.
+- **Diagnose across the crash.** Since jetsam kills the app, persist diagnostics to
+  `UserDefaults` (footprint-before-death, drain before→after, engine `deinit`-fired flag) and
+  surface them in `MemoryOverlay` after restart. `dealloc:N` = a holder still pins the actor
+  → hunt the holder. `dealloc:Y` but high residual = MLX not returning memory → change strategy.
 
 ### Concurrency
 - **Avoid blocking**: Never call `.wait()` or spin loops.

@@ -1,6 +1,6 @@
 # MyNotebook System Architecture
 
-> Last updated: 2026-07-07  
+> Last updated: 2026-07-08  
 > Scope: Layers, data models, integration points, and decision trade-offs  
 > Audience: Developers, architects, future contributors
 
@@ -237,7 +237,7 @@ Note (user-saved answer, V2+)
    - MLXTextEngine.stream(prompt) → yields chunks incrementally.
    - UI: "Đang viết câu trả lời…"
    - Accumulates full answer text in memory.
-   - **Live engine binding**: ChatViewModel reads engine LIVE from EngineHost (not a snapshot snapshot), so installing/swapping a model updates chat immediately.
+   - **Live engine binding**: ChatViewModel (and ArtifactsViewModel) read the engine LIVE from EngineHost, never a snapshot, so installing/swapping a model updates chat immediately AND the old model can be freed on a swap.
    - User can tap "Stop" to cancel (CancellationToken checked per chunk).
 
 5. **Reasoning-Model Handling** (ReasoningSplitter, Qwen3-class models)
@@ -282,7 +282,7 @@ Note (user-saved answer, V2+)
 3. **Download**: MLXTextEngine(entry) → downloads from HuggingFace, caches in Library/Caches/huggingface/hub/, unpacks to disk.
 4. **Embedder Load**: MLXEmbeddingProvider.loadDefaultVietnamese() → Vietnamese-optimized multilingual-e5-small (bge-m3) or system default.
 5. **Transition to Ready**: state = .ready(modelID).
-6. **GPU Cache Management**: MLXRuntime.releaseGPUCache() called before new model load to prevent old model's Metal buffers from staying resident (fixes jetsam crashes on RAM-limited iOS).
+6. **Memory Drain**: before loading a new model, MLXRuntime.drainAfterRelease() polls MLX.GPU.activeMemory (clearing the cache each iteration) until the old model's live weights actually leave RAM — prevents two models co-residing → jetsam on RAM-limited iOS.
 
 **RAM Guard**:
 - Device capabilities detected once at app start: RAM (GB), isAppleSilicon (arch check).
@@ -294,11 +294,12 @@ Note (user-saved answer, V2+)
 - **+1GB tolerance** in RAM check: entry.minRAMGB <= detectedRAM + 1 (accounts for under-reporting).
 - ModelManagerView greys out oversized models with explanation.
 
-**Model Swapping**:
-- Before load(), if engine != nil, call beforeReload() to cancel EnrichmentCoordinator.cancelAll().
-- Awaits cancelAll() to ensure old weights released + all background tasks stop BEFORE new model loads.
-- Explicitly releases old engine/embedder refs + calls MLXRuntime.releaseGPUCache() to free GPU buffers.
-- Settles 300ms before loading new model (critical on iOS for OOM safety).
+**Model Swapping** (jetsam-safe by construction — see code-standards "On-Device Model Swap"):
+- Before load(), if engine != nil, beforeReload() awaits EnrichmentCoordinator.cancelAll() so no background enrichment task holds the old engine.
+- Drops the old engine/embedder refs, then MLXRuntime.drainAfterRelease() waits (poll, up to 12s) for MLX.GPU.activeMemory to fall below an embedder-sized floor before loading the next model. A fixed sleep is insufficient: ARC frees the actor asynchronously.
+- **No engine holder snapshots the engine.** ChatViewModel + ArtifactsViewModel read it LIVE from the host; a stored ref would pin the old model's ModelContainer across a swap.
+- **MLXTextEngine.stream() captures self WEAKLY**, so an orphaned stream task (e.g. after a chat turn) cannot keep the old model resident — it finishes empty instead. This was the root cause of the after-chat swap crash on the 8GB iPad.
+- ModelManagerView disables "Đổi sang" while a chat turn streams (interactiveTurns > 0) so a mid-stream swap can't co-reside models.
 
 **Model Catalog** (curated, iPad/Mac-tested):
 - Qwen3 1.7B (1.0 GB disk, min 6GB RAM, iPhone tier) — small, fast.

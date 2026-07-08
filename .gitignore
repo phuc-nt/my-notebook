@@ -20,5 +20,8 @@ MyNotebook/MyNotebook.xcodeproj/project.xcworkspace/xcuserdata/
 # Release build artifacts (dmg, archive, export)
 MyNotebook/.release/
 
+# Xcode build output (derivedData written during local device builds)
+MyNotebook/build/
+
 # hook logs
 .claude/hooks/.logs/
