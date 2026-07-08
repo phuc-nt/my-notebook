@@ -30,3 +30,17 @@ MyNotebook/build/
 .claude/
 plans/
 docs/references/
+
+# Secrets & credentials — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.key
+*.keystore
+*.mobileprovision
+*.p8
+secrets.json
+.netrc
+.npmrc
